@@ -96,7 +96,8 @@ def _resolve_lexhint_dataset(
             f"--source-variant {source_variant}"
         )
         if dataset_version is not None:
-            command += f" --version {dataset_version}"
+            if install_command is None:
+                command += f" --version {dataset_version}"
             message = (
                 f"Pinned LexHint transform dependency is not installed for {record_id}.\n"
                 f"Install it with:\n{command}"
