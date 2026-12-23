@@ -50,7 +50,7 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic]"
+      - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
       - name: Download unsupported rolling LexHint dictionaries
         run: |
           lexhint dataset download ceb --variant dictionary --source-variant english
