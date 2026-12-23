@@ -433,6 +433,23 @@ def test_example_only_token_is_excluded_from_policy_b_runtime_index(tmp_path: Pa
 
 
 
+def test_german_unsupported_ipa_comparison_remains_unresolved(tmp_path: Path) -> None:
+    rows = [
+        _ambiguity_entry(ipa, f"sense {index}", word="ag", language="de")
+        for index, ipa in enumerate(("aːˈɡeː", "aˑˈɡeː"))
+    ]
+    artifact = _build_ambiguity_artifact(tmp_path, "german-half-long", rows, language="de")
+    record = load_config().asset("de-de:lexhint-native")
+
+    result = apply(record, artifact, tmp_path / "german-half-long-output")
+
+    assert result is not None and result.report_path is not None
+    report = json.loads(result.report_path.read_text(encoding="utf-8"))["ambiguity_discovery"]
+    assert report["equivalence_errors"] == 1
+    assert report["equivalence_unsafe_keys"] == 1
+    assert report["equivalent_pronunciation_keys"] == 0
+
+
 def test_german_phonodist_policy_preserves_prefix_stress_ambiguities(tmp_path: Path) -> None:
     from pronresolve import load_index
 
@@ -456,7 +473,7 @@ def test_german_phonodist_policy_preserves_prefix_stress_ambiguities(tmp_path: P
     assert record.transform_inputs is not None
     assert record.transform_inputs["pronunciation_equivalence"] == "phonodist"
     assert record.transform_inputs["stress_policy"] == "all"
-    assert record.transform_inputs["strict_equivalence"] is True
+    assert record.transform_inputs["strict_equivalence"] is False
 
     result = apply(record, artifact, tmp_path / "german-output")
     reversed_result = apply(record, reversed_artifact, tmp_path / "german-reversed-output")

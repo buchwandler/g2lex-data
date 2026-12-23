@@ -1335,7 +1335,8 @@ lexhint_schema_version = "10"
 include_neutral = true
 pronunciation_equivalence = "phonodist"
 stress_policy = "all"
-strict_equivalence = true
+# Unsupported IPA comparisons remain unresolved and are counted in the report.
+strict_equivalence = false
 key_normalization = "nfc-lower"
 lexhint_version = "0.4.8"
 
