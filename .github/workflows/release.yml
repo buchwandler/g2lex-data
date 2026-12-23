@@ -53,6 +53,21 @@ jobs:
       - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
       - name: Install pinned eSpeak-NG
         run: scripts/install_espeak_ng.sh
+      - name: Verify expansion eSpeak identity
+        run: |
+          python -c '
+          from g2lex_data.config import load_config
+          from g2lex_data.espeak import EspeakBackend
+          inputs = load_config().asset("en-us:gold-expanded").transform_inputs
+          backend = EspeakBackend(
+              git_revision=inputs["espeak_git_revision"],
+              expected_version=inputs["espeak_expected_version"],
+              expected_library_sha256=inputs["espeak_library_sha256"],
+              expected_data_sha256=inputs["espeak_data_sha256"],
+          )
+          backend.set_voice(inputs["espeak_voice"])
+          backend.close()
+          '
       - name: Download unsupported rolling LexHint dictionaries
         run: |
           lexhint dataset download ceb --variant dictionary --source-variant english

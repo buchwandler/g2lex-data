@@ -1865,8 +1865,8 @@ kokorog2p_wheel_sha256 = "8f0352a3df400b32a83c63ffcc0e204fdb406195c785667f162907
 espeak_git_revision = "724808c"
 espeak_expected_version = "1.52.0.1"
 espeak_voice = "en-us"
-espeak_library_sha256 = "0d06c19ec5a1aa0ffcd051604e040fc45197d021e96b3c11cfe521c8c011c54f"
-espeak_data_sha256 = "bf5e18713071c07fface052da2694f641ce4a6ffe7cb07469d17d75846d555a2"
+espeak_library_sha256 = "f2fa91c2b3c5d5e3d55e9f24b46abe4be21ca2bb4e6d3c3538622b797e7f0815"
+espeak_data_sha256 = "9fc76c65d2fc8ffed4d288babaf4da0732417e9bf9d71e09bf9b2e38324d397c"
 quality_review_status = "sample_review_pending"
 license_review_status = "upstream_review_required_before_publication"
 [[asset]]
