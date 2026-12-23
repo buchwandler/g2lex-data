@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 
+import pytest
 from lexhint.builder import build_dictionary
 
 from g2lex_data import build, catalog, release, validate
@@ -105,6 +107,14 @@ def test_zero_profile_build_removes_stale_sidecar_and_releases_capability(
     assert report["runtime_profile_count"] == 0
     assert report["ambiguity_discovery"]["entries_scanned"] > 0
     validate.validate_one(record, verify_source=False)
+
+    dependent = replace(record, id="en-us:lexhint-other")
+    inherited = dict(manifest)
+    inherited["transform"] = {"report_summary": {"runtime_profile_count": 0}}
+    validate._validate_resolver_index(dependent, assets / record.asset_name, inherited)
+    inherited["data_version"] = "different"
+    with pytest.raises(ValueError, match="zero-profile discovery evidence"):
+        validate._validate_resolver_index(dependent, assets / record.asset_name, inherited)
 
     built_catalog = catalog.build_catalog("2026.11.01", ids=[record.id], output=catalog_path)
     catalog_entry = built_catalog["artifacts"][0]

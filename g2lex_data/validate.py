@@ -101,6 +101,27 @@ def _validate_resolver_index(
                 if isinstance(transform_summary, dict)
                 else None
             )
+            if not isinstance(discovery, dict):
+                from .build import BuildSession
+
+                session = BuildSession(data_version=str(manifest.get("data_version", "unreleased")))
+                try:
+                    canonical = session._canonical_rules_record(record.id.split(":", 1)[0])
+                finally:
+                    session.close()
+                if canonical is not None and canonical.id != record.id:
+                    canonical_manifest = read_json(MANIFEST_DIR / canonical.manifest_name)
+                    canonical_capability = canonical_manifest.get("capabilities", {}).get("pronunciation_resolution")
+                    if (
+                        canonical_manifest.get("id") == canonical.id
+                        and canonical_manifest.get("data_version") == manifest.get("data_version")
+                        and canonical_capability == capability
+                    ):
+                        canonical_transform = canonical_manifest.get("transform", {})
+                        canonical_summary = canonical_transform.get("report_summary", {})
+                        discovery = canonical_summary.get("ambiguity_discovery")
+                        if not isinstance(transform_summary, dict) or "runtime_profile_count" not in transform_summary:
+                            transform_summary = canonical_summary
             if (
                 not isinstance(transform_summary, dict)
                 or transform_summary.get("runtime_profile_count") != 0
