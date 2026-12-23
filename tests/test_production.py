@@ -92,9 +92,9 @@ def test_crane_lexhint_dependency_is_explicitly_pinned() -> None:
     assert "lexhint_dataset_version" not in (
         load_config().asset("de-de:lexhint").transform_inputs or {}
     )
-    assert "lexhint_dataset_version" not in (
-        load_config().asset("de-de:lexhint-native").transform_inputs or {}
-    )
+    native_inputs = load_config().asset("de-de:lexhint-native").transform_inputs or {}
+    assert native_inputs["lexhint_dataset_version"] == inputs["lexhint_dataset_version"]
+    assert native_inputs["lexhint_artifact_sha256"] == inputs["lexhint_artifact_sha256"]
 
 
 def test_swedish_nst_configuration_contract() -> None:

@@ -142,7 +142,9 @@ def test_g2lex_asset_names_follow_source_matrix() -> None:
     for language in ("id", "ku", "ms", "th"):
         assert f"{language}:lexhint" not in records
         assert f"{language}:lexhint-native" in records
-    assert all(
-        "lexhint_dataset_version" not in (record.transform_inputs or {})
+    assert {
+        record.id
         for record in records.values()
-    )
+        if "lexhint_dataset_version" in (record.transform_inputs or {})
+    } == {"de-de:lexhint-native"}
+    assert records["de-de:lexhint-native"].transform_inputs["lexhint_dataset_version"] == "2026.08.28"
