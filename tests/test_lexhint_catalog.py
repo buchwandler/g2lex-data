@@ -107,9 +107,16 @@ def test_catalog_source_qualified_artifacts_are_unique_and_version_agnostic() ->
 
 def test_g2lex_asset_names_follow_source_matrix() -> None:
     config = load_config()
-    records = {record.id: record for record in config.assets if record.source_provider == "lexhint"}
+    records = {
+        record.id: record
+        for record in config.assets
+        if record.source_provider == "lexhint" and record.id != "en-us:gold-expanded"
+    }
     assert len(records) == 58
     assert records["pt:lexhint"].transform_inputs["lexhint_source_variant"] == "english"
+    expanded = config.asset("en-us:gold-expanded")
+    assert expanded.source_provider == "lexhint"
+    assert expanded.transform_inputs["lexhint_dataset_version"] == "2026.09.09"
     assert "lexhint_locale" not in records["pt:lexhint"].transform_inputs
     assert records["pt-br:lexhint"].transform_inputs["lexhint_source_variant"] == "english"
     assert records["pt-br:lexhint"].transform_inputs["lexhint_locale"] == "pt_BR"

@@ -1824,6 +1824,48 @@ precedence = ["gold", "silver"]
 status = "unavailable"
 reason = "source_has_no_sense_linked_pronunciation_mapping"
 
+
+
+[[asset]]
+id = "en-us:gold-expanded"
+language = "en-US"
+name = "gold-expanded"
+display_name = "English (US) expanded Kokoro pronunciation lexicon"
+kind = "pronunciation"
+source = "lexhint:en:native:dictionary:s10"
+source_provider = "lexhint"
+source_format = "lexhint-dictionary"
+source_id = "lexhint:en:native:dictionary"
+source_sha256 = "a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3"
+source_size = 864923648
+phoneme_encoding = "kokoro-v1"
+provider = "LexHint, KokoroG2P and eSpeak-NG"
+revision = "2026.09.09"
+license_expression = "NOASSERTION"
+license_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/ATTRIBUTION.md"
+attribution = "English Wiktionary contributors; Wiktextract/Kaikki; LexHint datasets; KokoroG2P contributors; eSpeak-NG generated pronunciations. Combined terms and publication attribution require review."
+source_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/lexhint-en-native-dictionary-s10-2026.09.09.sqlite3.gz"
+transform = "en-us-gold-lexhint-expansion-v1"
+[asset.transform_inputs]
+lexhint_language = "en"
+lexhint_source_variant = "native"
+lexhint_variant = "dictionary"
+lexhint_schema_version = "10"
+lexhint_dataset_version = "2026.09.09"
+lexhint_artifact_sha256 = "a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3"
+lexhint_artifact_size = 864923648
+lexhint_release_asset_sha256 = "99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43"
+lexhint_version = "0.4.8"
+lexhint_entry_count = 1491927
+kokorog2p_version = "0.9.17"
+kokorog2p_wheel_sha256 = "8f0352a3df400b32a83c63ffcc0e204fdb406195c785667f162907a26bc75189"
+espeak_git_revision = "724808c"
+espeak_expected_version = "1.52.0.1"
+espeak_voice = "en-us"
+espeak_library_sha256 = "0d06c19ec5a1aa0ffcd051604e040fc45197d021e96b3c11cfe521c8c011c54f"
+espeak_data_sha256 = "bf5e18713071c07fface052da2694f641ce4a6ffe7cb07469d17d75846d555a2"
+quality_review_status = "sample_review_pending"
+license_review_status = "upstream_review_required_before_publication"
 [[asset]]
 id = "en-gb:gold"
 language = "en-GB"

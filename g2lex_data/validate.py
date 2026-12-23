@@ -19,6 +19,7 @@ from .common import (
 from .config import AssetConfig, load_config
 from .inventory import build_word_inventory, logical_sha256_for_keys
 from .pronresolve_binding import bind_shared_rules
+from .provenance import verify_bound_jsonl_gzip_sidecar
 from .sources import resolve_source
 from .transforms import TransformResult, apply
 from .transforms.common import serialize_entries
@@ -351,6 +352,40 @@ def _validate_derived_pair(
             raise ValueError(f"paired inventory provenance mismatch for {record.id}")
 
 
+def _validate_manifest_sidecars(
+    record: AssetConfig,
+    asset_path: Path,
+    manifest: dict[str, object],
+    asset: dict[str, object],
+) -> set[str]:
+    raw_sidecars = manifest.get("sidecars", {})
+    if not isinstance(raw_sidecars, dict):
+        raise TypeError(f"invalid manifest sidecars object for {record.id}")
+    if record.transform == "en-us-gold-lexhint-expansion-v1" and (
+        "pronunciation-provenance" not in raw_sidecars
+    ):
+        raise ValueError(f"pronunciation provenance sidecar is missing for {record.id}")
+    asset_sha256 = asset.get("sha256")
+    if not isinstance(asset_sha256, str):
+        raise TypeError(f"invalid manifest asset SHA for {record.id}")
+    names: set[str] = set()
+    for kind, descriptor in raw_sidecars.items():
+        if not isinstance(kind, str) or not isinstance(descriptor, dict) or descriptor.get("kind") != kind:
+            raise TypeError(f"invalid provenance sidecar descriptor for {record.id}: {kind}")
+        name = descriptor.get("name")
+        if not isinstance(name, str) or Path(name).name != name:
+            raise ValueError(f"invalid provenance sidecar name for {record.id}: {kind}")
+        verify_bound_jsonl_gzip_sidecar(
+            asset_path.parent / name,
+            descriptor,
+            asset_id=record.id,
+            asset_name=record.asset_name,
+            asset_sha256=asset_sha256,
+        )
+        names.add(name)
+    return names
+
+
 def validate_one(
     record: AssetConfig,
     *,
@@ -377,6 +412,7 @@ def validate_one(
         raise ValueError(f"asset SHA mismatch for {record.id}")
     if asset_path.stat().st_size != asset.get("size"):
         raise ValueError(f"asset size mismatch for {record.id}")
+    _validate_manifest_sidecars(record, asset_path, manifest, asset)
     inspected = g2lex.inspect_file(asset_path)
     if asset.get("entry_count") != inspected.get("entry_count"):
         raise ValueError(f"asset entry count mismatch for {record.id}")
@@ -522,6 +558,32 @@ def validate_catalog(path: Path = CATALOG_PATH, *, ids: list[str] | None = None)
                 raise ValueError(f"unsupported catalog manifest URL for {identifier}")
         record = records_by_id[identifier]
         manifest_document = read_json(MANIFEST_DIR / record.manifest_name)
+        manifest_asset = manifest_document.get("asset")
+        if not isinstance(manifest_asset, dict):
+            raise TypeError(f"manifest asset metadata is invalid for {identifier}")
+        asset_url = asset.get("url")
+        if not isinstance(asset_url, str) or "/" not in asset_url:
+            raise ValueError(f"catalog asset URL is invalid for {identifier}")
+        from .catalog import _sidecar_catalog_entries
+
+        expected_sidecars = _sidecar_catalog_entries(
+            record,
+            manifest_document,
+            asset_url.rsplit("/", 1)[0],
+            manifest_asset,
+        )
+        catalog_sidecars = artifact.get("sidecars", {})
+        if not isinstance(catalog_sidecars, dict) or catalog_sidecars != expected_sidecars:
+            raise ValueError(f"catalog provenance sidecar mismatch for {identifier}")
+        transform_metadata = manifest_document.get("transform")
+        expected_review = {
+            key: transform_metadata[key]
+            for key in ("quality_status", "license_status")
+            if isinstance(transform_metadata, dict) and key in transform_metadata
+        }
+        catalog_review = artifact.get("review", {})
+        if not isinstance(catalog_review, dict) or catalog_review != expected_review:
+            raise ValueError(f"catalog review-status mismatch for {identifier}")
         manifest_caps = manifest_document.get("capabilities")
         catalog_caps = artifact.get("capabilities")
         manifest_index = manifest_document.get("shared_rules", manifest_document.get("resolver_index"))
@@ -614,6 +676,7 @@ def validate_prebuilt_set(*, ids: list[str] | None = None, data_version: str) ->
     expected_manifests = {record.manifest_name for record in records}
     expected_resolver_indexes: set[str] = set()
     expected_binding_reports: set[str] = set()
+    expected_provenance_sidecars: set[str] = set()
     for record in records:
         asset_path = ASSET_DIR / record.asset_name
         manifest_path = MANIFEST_DIR / record.manifest_name
@@ -636,6 +699,9 @@ def validate_prebuilt_set(*, ids: list[str] | None = None, data_version: str) ->
         asset = manifest.get("asset")
         if not isinstance(asset, dict):
             raise TypeError(f"invalid manifest asset object for {record.id}")
+        expected_provenance_sidecars.update(
+            _validate_manifest_sidecars(record, asset_path, manifest, asset)
+        )
         inspected = g2lex.inspect_file(asset_path)
         checks = (
             (sha256_file(asset_path), asset.get("sha256"), "asset SHA"),
@@ -665,6 +731,9 @@ def validate_prebuilt_set(*, ids: list[str] | None = None, data_version: str) ->
         actual_binding_reports = {path.name for path in REPORT_DIR.glob("*.binding-report.json")}
         if actual_binding_reports != expected_binding_reports:
             raise ValueError("binding-report inventory does not match pronunciation capabilities")
+        actual_provenance_sidecars = {path.name for path in ASSET_DIR.glob("*.jsonl.gz")}
+        if actual_provenance_sidecars != expected_provenance_sidecars:
+            raise ValueError("provenance sidecar inventory does not match configured assets")
         actual_assets = {path.name for path in ASSET_DIR.glob("*.g2lex")}
         actual_manifests = {path.name for path in MANIFEST_DIR.glob("*.manifest.json")}
         unexpected_assets = sorted(actual_assets - expected_assets)

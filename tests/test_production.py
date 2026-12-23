@@ -29,7 +29,12 @@ def test_production_configuration_contract() -> None:
     assert PRODUCTION_IDS <= {record.id for record in config.assets}
     assert SUPPORTED_ENCODINGS == {"ipa", "arpabet", "none", "kokoro-v1", "espeak-ipa3"}
     kokoro_ids = {record.id for record in config.assets if record.phoneme_encoding == "kokoro-v1"}
-    assert kokoro_ids == {"en-us:gold", "en-gb:gold", "fr-fr:gold"}
+    assert kokoro_ids == {
+        "en-us:gold",
+        "en-us:gold-expanded",
+        "en-gb:gold",
+        "fr-fr:gold",
+    }
     assert "en-us:silver" not in {record.id for record in config.assets}
     assert "en-gb:silver" not in {record.id for record in config.assets}
     assert config.asset("de-de:crane").transform == "de-crane-lowercase-lexhint-v1"
@@ -184,6 +189,7 @@ def test_baseline_is_compact_and_complete() -> None:
 def test_transform_registry_has_stable_ids() -> None:
     assert set(REGISTRY) == {
         "de-crane-lowercase-lexhint-v1",
+        "en-us-gold-lexhint-expansion-v1",
         "lexhint-pronunciation-lowercase-v1",
         "cstr-de-ipa-v1",
         "kokoro-legacy-collapse-v1",

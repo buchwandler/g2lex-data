@@ -12,7 +12,8 @@ from .common import (
     sha256_file,
     write_json,
 )
-from .config import load_config
+from .config import AssetConfig, load_config
+from .provenance import verify_bound_jsonl_gzip_sidecar
 
 
 def _release_root(repository: str, tag: str) -> str:
@@ -92,6 +93,55 @@ def _binding_catalog_reference(
     }
 
 
+def _sidecar_catalog_entries(
+    record: AssetConfig,
+    manifest: dict[str, object],
+    root: str,
+    asset: dict[str, object],
+) -> dict[str, dict[str, object]]:
+    raw_sidecars = manifest.get("sidecars", {})
+    if not isinstance(raw_sidecars, dict):
+        raise TypeError(f"manifest sidecars must be an object for {record.id}")
+    entries: dict[str, dict[str, object]] = {}
+    for kind, descriptor in raw_sidecars.items():
+        if not isinstance(kind, str) or not isinstance(descriptor, dict):
+            raise TypeError(f"invalid sidecar descriptor for {record.id}")
+        if descriptor.get("kind") != kind:
+            raise ValueError(f"sidecar kind mismatch for {record.id}: {kind}")
+        name = descriptor.get("name")
+        if not isinstance(name, str) or Path(name).name != name:
+            raise ValueError(f"invalid sidecar name for {record.id}: {kind}")
+        verify_bound_jsonl_gzip_sidecar(
+            ASSET_DIR / name,
+            descriptor,
+            asset_id=record.id,
+            asset_name=record.asset_name,
+            asset_sha256=str(asset["sha256"]),
+        )
+        entries[kind] = {
+            key: value
+            for key, value in {
+                "kind": kind,
+                "schema_version": descriptor.get("schema_version"),
+                "format": descriptor.get("format"),
+                "name": name,
+                "url": _join_url(root, name),
+                "sha256": descriptor.get("sha256"),
+                "size": descriptor.get("size"),
+                "asset_sha256": descriptor.get("asset_sha256"),
+                "asset_id": descriptor.get("asset_id"),
+                "asset_name": descriptor.get("asset_name"),
+                "record_count": descriptor.get("record_count"),
+                "pronunciation_coverage_count": descriptor.get("pronunciation_coverage_count"),
+                "inventory_key_count": descriptor.get("inventory_key_count"),
+                "legacy_only_key_count": descriptor.get("legacy_only_key_count"),
+                "legacy_only_asset_key_count": descriptor.get("legacy_only_asset_key_count"),
+            }.items()
+            if value is not None
+        }
+    return entries
+
+
 def build_catalog(
     version: str,
     *,
@@ -129,6 +179,13 @@ def build_catalog(
         source = manifest.get("source")
         if not isinstance(asset, dict) or not isinstance(source, dict):
             raise TypeError(f"invalid manifest for {record.id}")
+        sidecar_entries = _sidecar_catalog_entries(record, manifest, root, asset)
+        transform_metadata = manifest.get("transform")
+        review_status = {
+            key: transform_metadata[key]
+            for key in ("quality_status", "license_status")
+            if isinstance(transform_metadata, dict) and key in transform_metadata
+        }
         capabilities = manifest.get("capabilities")
         resolution_capability = None
         binding_catalog_reference = None
@@ -216,7 +273,9 @@ def build_catalog(
                 "entry_count": asset["entry_count"],
                 "logical_sha256": asset["logical_sha256"],
             },
+            **({"sidecars": sidecar_entries} if sidecar_entries else {}),
             "word_inventory_sources": source.get("id"),
+            **({"review": review_status} if review_status else {}),
             "generator": (manifest.get("transform") or {}).get("inputs", {}).get("generator"),
             "variant": (
                 {

@@ -97,6 +97,8 @@ class EspeakBackend:
         data_path: Path | None = None,
         git_revision: str = "unknown",
         expected_version: str | None = None,
+        expected_library_sha256: str | None = None,
+        expected_data_sha256: str | None = None,
     ) -> None:
         self._library_path = (library_path or _library_path()).resolve()
         self._closed = False
@@ -128,14 +130,28 @@ class EspeakBackend:
         if not actual_data_path.is_dir():
             self.close()
             raise RuntimeError(f"eSpeak-NG data directory is missing: {actual_data_path}")
+        actual_library_sha256 = _sha256_file(self._library_path)
+        actual_data_sha256 = _sha256_tree(actual_data_path)
+        if expected_library_sha256 is not None and actual_library_sha256 != expected_library_sha256:
+            self.close()
+            raise RuntimeError(
+                "eSpeak-NG library SHA-256 mismatch: "
+                f"expected {expected_library_sha256}, got {actual_library_sha256}"
+            )
+        if expected_data_sha256 is not None and actual_data_sha256 != expected_data_sha256:
+            self.close()
+            raise RuntimeError(
+                "eSpeak-NG data SHA-256 mismatch: "
+                f"expected {expected_data_sha256}, got {actual_data_sha256}"
+            )
         self._data_path = actual_data_path
         self._identity = EspeakIdentity(
             version=actual_version,
             git_revision=git_revision,
             library_path=self._library_path,
-            library_sha256=_sha256_file(self._library_path),
+            library_sha256=actual_library_sha256,
             data_path=actual_data_path,
-            data_sha256=_sha256_tree(actual_data_path),
+            data_sha256=actual_data_sha256,
         )
         self._closed = False
         self._voice: str | None = None

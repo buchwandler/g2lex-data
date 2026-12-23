@@ -26,6 +26,14 @@ Transform = Callable[[Any, Path, Path], "TransformResult"]
 
 
 @dataclass(frozen=True, slots=True)
+class TransformSidecar:
+    kind: str
+    path: Path
+    schema_version: int
+    record_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class TransformResult:
     input_path: Path
     input_format: str
@@ -35,8 +43,10 @@ class TransformResult:
     resolver_index_path: Path | None = None
     resolver_index_metadata: dict[str, object] | None = None
     resolution_capability: ResolutionCapability | None = None
+    sidecars: tuple[TransformSidecar, ...] = ()
 
-
+from .en_us_gold_expansion import TRANSFORM_VERSION as EN_US_GOLD_EXPANSION_TRANSFORM_VERSION
+from .en_us_gold_expansion import transform_en_us_gold_expansion
 from .kokoro_legacy import TRANSFORM_VERSION as KOKORO_LEGACY_TRANSFORM_VERSION
 from .kokoro_legacy import transform_kokoro_legacy
 
@@ -418,6 +428,7 @@ REGISTRY: dict[str, Transform] = {
     KOKORO_LEGACY_TRANSFORM_VERSION: transform_kokoro_legacy,
     CRANE_TRANSFORM_VERSION: _crane,
     LEXHINT_TRANSFORM_VERSION: _lexhint,
+    EN_US_GOLD_EXPANSION_TRANSFORM_VERSION: transform_en_us_gold_expansion,
     NORMAL_TRANSFORM_ID: _espeak,
     PIPER_TRANSFORM_ID: _espeak,
     cstr_de.TRANSFORM_ID: _cstr,
@@ -446,6 +457,10 @@ def apply(
             source_metadata=source_metadata,
             shared_rules=shared_rules,
         )
+    if record.transform == EN_US_GOLD_EXPANSION_TRANSFORM_VERSION:
+        return transform_en_us_gold_expansion(
+            record, source, temp_dir, source_metadata=source_metadata
+        )
     if record.transform in {NORMAL_TRANSFORM_ID, PIPER_TRANSFORM_ID}:
         return _espeak(record, source, temp_dir, source_metadata=source_metadata)
     return transform(record, source, temp_dir)
@@ -461,4 +476,4 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-__all__ = ["REGISTRY", "TransformResult", "apply"]
+__all__ = ["REGISTRY", "TransformResult", "TransformSidecar", "apply"]

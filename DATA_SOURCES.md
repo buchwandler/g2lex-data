@@ -9,6 +9,7 @@ This repository redistributes generated G2Lex assets. The source records below d
 | `*:lexhint`                      | LexHint dictionary built from English Wiktionary, when available                        | CC-BY-SA-4.0       | `lexhint-pronunciation-lowercase-v1` |
 | `*:lexhint-native`               | LexHint dictionary built from the target language's native Wiktionary, where configured | CC-BY-SA-4.0       | `lexhint-pronunciation-lowercase-v1` |
 | `en-us:lexhint`, `en-gb:lexhint` | One English-Wiktionary LexHint dictionary with locale filtering                         | CC-BY-SA-4.0       | `lexhint-pronunciation-lowercase-v1` |
+| `en-us:gold-expanded` | Pinned LexHint English Wiktionary dictionary plus effective KokoroG2P gold/silver baseline; generated fallback uses pinned eSpeak-NG | `NOASSERTION` pending combined-terms review | `en-us-gold-lexhint-expansion-v1` |
 | CMUdict assets                   | CMU Pronouncing Dictionary                                                              | BSD-3-Clause       | none                                 |
 | Crane assets                     | Crane pronunciation data                                                                | See source release | `crane-pronunciation-v1`             |
 | NST assets                       | NST pronunciation data                                                                  | See source release | none                                 |
@@ -19,6 +20,14 @@ This repository redistributes generated G2Lex assets. The source records below d
 
 The two generated families are paired assets, not separate source variants. They must use the same voice, eSpeak binary/data fingerprints, source IDs, and inventory logical SHA. The Piper family preserves eSpeak's U+200D tie representation and is intended for raw `[[ ... ]]` phoneme injection.
 LexHint dictionaries are derived from Wiktionary through Wiktextract and Kaikki. `g2lex-data` selects a source variant explicitly and resolves the newest installed dictionary compatible with the required schema. It does not embed a future dataset date in direct LexHint selectors. Build manifests record the exact resolved dataset version, release tag, release asset digest, SQLite digest and size, source variant, edition, schema, locale, and runtime version.
+
+
+`en-us:gold-expanded` is a separate candidate asset. Its LexHint source is pinned to English Wiktionary `native` / `dictionary`, dataset `2026.09.09`, schema 10, installed SQLite SHA-256 `a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3`, and release artifact SHA-256 `99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43`. The released KokoroG2P codec and eSpeak-NG runtime are also pinned in `datasets.toml`. The transform preserves existing effective gold/silver values and adds only missing keys. Its provenance sidecar is included in the manifest, catalog and immutable release file inventory, and is bound to the exact packed G2Lex asset hash.
+
+The LexHint attribution record reports English Wiktionary text under CC BY-SA 4.0 and GFDL terms. The asset also retains KokoroG2P source values and generated eSpeak-NG results. Attribution is recorded, but the combined terms and publication obligations have not been independently reviewed. `NOASSERTION` is deliberate. Do not publish this candidate until licensing review and the preregistered human pronunciation quality review have passed; generated values remain labeled unreviewed.
+
+
+The transform report and manifest default to `sample_review_pending` and `upstream_review_required_before_publication`. Immutable release assembly requires explicit `quality_review_passed` and `publication_review_approved` statuses, which remain unset until the corresponding human reviews are completed.
 
 ## Source matrix
 

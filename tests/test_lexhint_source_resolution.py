@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -87,6 +88,35 @@ def test_resolves_latest_compatible_installed_lexhint_artifact(
     assert resolved.metadata["schema_version"] == "10"
     assert resolved.metadata["sqlite_size"] == 7
     assert resolved.metadata["sqlite_sha256"]
+
+
+def test_expanded_asset_resolves_exact_pinned_lexhint_input(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    configured = load_config().asset("en-us:gold-expanded")
+    configured_inputs = configured.transform_inputs or {}
+    assert configured_inputs["lexhint_dataset_version"] == "2026.09.09"
+    assert configured_inputs["lexhint_release_asset_sha256"] == (
+        "99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43"
+    )
+    inputs = dict(load_config().asset("en-us:lexhint").transform_inputs or {})
+    inputs.update(
+        {
+            "lexhint_dataset_version": "2026.09.09",
+            "lexhint_artifact_sha256": hashlib.sha256(b"fixture").hexdigest(),
+            "lexhint_artifact_size": 7,
+            "lexhint_release_asset_sha256": "release-sha256",
+        }
+    )
+    record = replace(configured, transform_inputs=inputs)
+    calls = _install_fake(monkeypatch, tmp_path, version="2026.09.09")
+
+    resolved = resolve_source(record)
+
+    assert calls["version"] == "2026.09.09"
+    assert resolved.metadata["dataset_version"] == "2026.09.09"
+    assert resolved.metadata["sqlite_sha256"] == inputs["lexhint_artifact_sha256"]
+    assert resolved.metadata["release_asset_sha256"] == "release-sha256"
 
 
 def test_crane_transform_input_uses_exact_version_and_digest(

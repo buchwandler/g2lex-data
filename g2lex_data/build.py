@@ -21,6 +21,7 @@ from .config import AssetConfig, load_config
 from .espeak import EspeakBackend
 from .inventory import WordInventory, build_word_inventory
 from .pronresolve_binding import bind_shared_rules
+from .provenance import bind_jsonl_gzip_sidecar, verify_bound_jsonl_gzip_sidecar
 from .sources import ResolvedSource, resolve_source
 from .transforms import TransformResult, apply
 from .transforms.common import serialize_entries
@@ -105,6 +106,9 @@ def _transform_metadata(result: TransformResult | None) -> dict[str, object]:
         "report_sha256": result.metadata.get("transform_report_sha256"),
         "report_name": result.report_path.name if result.report_path is not None else None,
     }
+    for key in ("quality_status", "license_status"):
+        if key in result.metadata:
+            metadata[key] = result.metadata[key]
     report = result.metadata.get("transform_report")
     if isinstance(report, dict):
         summary: dict[str, object] = {
@@ -137,6 +141,70 @@ def _transform_metadata(result: TransformResult | None) -> dict[str, object]:
             metadata["report_summary"] = summary
     return metadata
 
+
+
+def _write_transform_sidecars(
+    result: TransformResult,
+    record: AssetConfig,
+    staged_asset_path: Path,
+    temp_dir: Path,
+    *,
+    data_version: str,
+) -> dict[str, dict[str, object]]:
+    asset_sha256 = sha256_file(staged_asset_path)
+    summary = result.metadata.get("summary", {})
+    summary = summary if isinstance(summary, dict) else {}
+    coverage_count = summary.get("pronunciation_coverage_count")
+    descriptors: dict[str, dict[str, object]] = {}
+    for sidecar in result.sidecars:
+        if sidecar.schema_version != 1:
+            raise ValueError(f"unsupported transform sidecar schema for {record.id}")
+        if not sidecar.path.is_file() or sidecar.path.name in {record.asset_name, "", ".", ".."}:
+            raise ValueError(f"invalid transform sidecar path for {record.id}")
+        if sidecar.kind in descriptors:
+            raise ValueError(f"duplicate transform sidecar kind for {record.id}: {sidecar.kind}")
+        bound_path = temp_dir / "bound-sidecars" / sidecar.path.name
+        header = {
+            "kind": sidecar.kind,
+            "asset_id": record.id,
+            "asset_name": record.asset_name,
+            "asset_sha256": asset_sha256,
+            "record_count": sidecar.record_count,
+            "inventory_key_count": summary.get("normalized_key_count"),
+            "legacy_only_key_count": summary.get("legacy_only_key_count"),
+            "legacy_only_asset_key_count": summary.get("legacy_only_asset_key_count"),
+            "pronunciation_coverage_count": coverage_count,
+            "data_version": data_version,
+            "transform_id": result.metadata.get("transform"),
+            "transform_inputs": result.metadata.get("transform_inputs", {}),
+            "source_metadata": result.metadata.get("source_metadata", {}),
+            "codec": result.metadata.get("codec"),
+            "generator": result.metadata.get("generator"),
+            "generator_runtime": result.metadata.get("generator_runtime"),
+            "quality_status": result.metadata.get("quality_status"),
+            "license_status": result.metadata.get("license_status"),
+            "source_attribution": record.attribution,
+            "license_expression": record.license_expression,
+            "license_url": record.license_url,
+        }
+        descriptor = bind_jsonl_gzip_sidecar(
+            sidecar.path,
+            bound_path,
+            header=header,
+            record_count=sidecar.record_count,
+        )
+        descriptor["pronunciation_coverage_count"] = coverage_count
+        verify_bound_jsonl_gzip_sidecar(
+            bound_path,
+            descriptor,
+            asset_id=record.id,
+            asset_name=record.asset_name,
+            asset_sha256=asset_sha256,
+        )
+        destination = ASSET_DIR / sidecar.path.name
+        os.replace(bound_path, destination)
+        descriptors[sidecar.kind] = descriptor
+    return descriptors
 
 
 def _pronunciation_resolution_capability(
@@ -338,6 +406,7 @@ def _build_source_record(
     binding_report_reference: dict[str, object] | None = None
     shared_rules_payload: dict[str, object] | None = None
     binding_capability_data: dict[str, object] | None = None
+    sidecars_payload: dict[str, dict[str, object]] = {}
     with tempfile.TemporaryDirectory(
         prefix=f".{record.slug}.transform.", dir=ASSET_DIR
     ) as temp_name:
@@ -534,6 +603,14 @@ def _build_source_record(
             raise ValueError(f"lossless verification failed for {record.id}: {verification}")
         inspected = g2lex.inspect_file(staged_asset_path)
         _verify_shared_rules_binding(staged_asset_path, record.id, binding_report_data)
+        if transform_result is not None and transform_result.sidecars:
+            sidecars_payload = _write_transform_sidecars(
+                transform_result,
+                record,
+                staged_asset_path,
+                Path(temp_name),
+                data_version=data_version,
+            )
 
         if staged_index_path is not None:
             assert staged_index_path is not None and resolver_index_path is not None
@@ -574,18 +651,23 @@ def _build_source_record(
         "resolved": source_metadata,
     }
     if record.source_provider == "lexhint":
+        transform_inputs = record.transform_inputs or {}
+        pinned_version = transform_inputs.get("lexhint_dataset_version")
+        selector: dict[str, object] = {
+            "language": source_metadata["language"],
+            "source_variant": source_metadata["source_variant"],
+            "variant": source_metadata["variant"],
+            "schema_version": source_metadata["schema_version"],
+            "version_policy": "exact" if isinstance(pinned_version, str) else "latest-compatible",
+        }
+        if isinstance(pinned_version, str):
+            selector["dataset_version"] = pinned_version
         source_payload.update(
             {
                 "revision": source_metadata["release_tag"],
                 "sha256": source_metadata["sqlite_sha256"],
                 "size": source_metadata["sqlite_size"],
-                "selector": {
-                    "language": source_metadata["language"],
-                    "source_variant": source_metadata["source_variant"],
-                    "variant": source_metadata["variant"],
-                    "schema_version": source_metadata["schema_version"],
-                    "version_policy": "latest-compatible",
-                },
+                "selector": selector,
             }
         )
     manifest: dict[str, object] = {
@@ -602,6 +684,7 @@ def _build_source_record(
         "g2lex": {"version": _g2lex_version(), "generator_contract": GENERATOR_CONTRACT},
         "source": source_payload,
         "transform": _transform_metadata(transform_result),
+        **({"sidecars": sidecars_payload} if sidecars_payload else {}),
         **(
             {"resolver_index": resolver_index_payload}
             if resolver_index_payload is not None

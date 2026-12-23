@@ -40,3 +40,9 @@ def test_backend_requires_voice_and_rejects_empty_output() -> None:
         backend.set_voice("en-us")
         with pytest.raises(ValueError, match="non-empty"):
             backend.phonemize_ipa("")
+
+
+
+def test_backend_rejects_mismatched_library_hash() -> None:
+    with pytest.raises(RuntimeError, match="library SHA-256 mismatch"):
+        EspeakBackend(expected_library_sha256="0" * 64)

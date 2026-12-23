@@ -77,6 +77,8 @@ def _resolve_lexhint_dataset(
     include_neutral: bool,
     expected_package_version: str | None,
     expected_sqlite_sha256: str | None = None,
+    expected_sqlite_size: int | None = None,
+    expected_release_asset_sha256: str | None = None,
     install_command: str | None = None,
 ) -> ResolvedSource:
     if source_variant not in {"english", "native"}:
@@ -141,6 +143,13 @@ def _resolve_lexhint_dataset(
             f"LexHint artifact SHA-256 differs from pinned value for {record_id}: "
             f"expected {expected_sqlite_sha256}, got {actual_hash}"
         )
+    if expected_sqlite_size is not None and expected_sqlite_size != actual_size:
+        raise ValueError(f"LexHint SQLite size differs from pinned value for {record_id}")
+    if (
+        expected_release_asset_sha256 is not None
+        and expected_release_asset_sha256 != installed.sha256
+    ):
+        raise ValueError(f"LexHint release asset SHA-256 differs from pinned value for {record_id}")
 
     lexicon = Lexicon.from_path(path, language=language, locale=locale)
     metadata = dict(lexicon.metadata)
@@ -180,24 +189,46 @@ def _resolve_lexhint(record: AssetConfig) -> ResolvedSource:
     if locale is not None and (not isinstance(locale, str) or not locale.strip()):
         raise ValueError(f"{record.id} transform input lexhint_locale must be a non-empty string")
     normalized_locale = locale.strip() if isinstance(locale, str) else None
+    dataset_version = inputs.get("lexhint_dataset_version")
+    if dataset_version is not None and (not isinstance(dataset_version, str) or not dataset_version.strip()):
+        raise ValueError(f"{record.id} transform input lexhint_dataset_version must be a non-empty string")
     expected_package_version = inputs.get("lexhint_version")
+    expected_sqlite_sha256 = inputs.get("lexhint_artifact_sha256")
+    expected_sqlite_size = inputs.get("lexhint_artifact_size")
+    expected_release_asset_sha256 = inputs.get("lexhint_release_asset_sha256")
     if expected_package_version is not None and not isinstance(expected_package_version, str):
         raise ValueError(f"{record.id} transform input lexhint_version must be a string")
+    if expected_sqlite_sha256 is not None and not isinstance(expected_sqlite_sha256, str):
+        raise ValueError(f"{record.id} transform input lexhint_artifact_sha256 must be a string")
+    if expected_sqlite_size is not None and (
+        isinstance(expected_sqlite_size, bool) or not isinstance(expected_sqlite_size, int)
+    ):
+        raise ValueError(f"{record.id} transform input lexhint_artifact_size must be an integer")
+    if expected_release_asset_sha256 is not None and not isinstance(
+        expected_release_asset_sha256, str
+    ):
+        raise ValueError(f"{record.id} transform input lexhint_release_asset_sha256 must be a string")
+    version = dataset_version.strip() if isinstance(dataset_version, str) else None
     return _resolve_lexhint_dataset(
         record_id=record.id,
         language=language,
         variant=variant,
         source_variant=source_variant,
         schema_version=expected_schema,
-        dataset_version=None,
+        dataset_version=version,
         locale=normalized_locale,
         include_neutral=bool(inputs.get("include_neutral", False)),
         expected_package_version=expected_package_version,
-        install_command=lexhint_download_command(record),
+        expected_sqlite_sha256=expected_sqlite_sha256,
+        expected_sqlite_size=expected_sqlite_size,
+        expected_release_asset_sha256=expected_release_asset_sha256,
+        install_command=lexhint_download_command(record, version=version),
     )
 
 
+
 def resolve_lexhint_transform_input(record: AssetConfig) -> ResolvedSource:
+    inputs = record.transform_inputs or {}
     language = _required_input(record, "lexhint_language")
     variant = _required_input(record, "lexhint_variant")
     source_variant = _required_input(record, "lexhint_source_variant")
@@ -205,6 +236,16 @@ def resolve_lexhint_transform_input(record: AssetConfig) -> ResolvedSource:
     dataset_version = _required_input(record, "lexhint_dataset_version")
     expected_package_version = _required_input(record, "lexhint_version")
     expected_sqlite_sha256 = _required_input(record, "lexhint_artifact_sha256")
+    expected_sqlite_size = inputs.get("lexhint_artifact_size")
+    expected_release_asset_sha256 = inputs.get("lexhint_release_asset_sha256")
+    if expected_sqlite_size is not None and (
+        isinstance(expected_sqlite_size, bool) or not isinstance(expected_sqlite_size, int)
+    ):
+        raise ValueError(f"{record.id} transform input lexhint_artifact_size must be an integer")
+    if expected_release_asset_sha256 is not None and not isinstance(
+        expected_release_asset_sha256, str
+    ):
+        raise ValueError(f"{record.id} transform input lexhint_release_asset_sha256 must be a string")
     return _resolve_lexhint_dataset(
         record_id=record.id,
         language=language,
@@ -216,6 +257,8 @@ def resolve_lexhint_transform_input(record: AssetConfig) -> ResolvedSource:
         include_neutral=False,
         expected_package_version=expected_package_version,
         expected_sqlite_sha256=expected_sqlite_sha256,
+        expected_sqlite_size=expected_sqlite_size,
+        expected_release_asset_sha256=expected_release_asset_sha256,
         install_command=lexhint_download_command(record, version=dataset_version),
     )
 

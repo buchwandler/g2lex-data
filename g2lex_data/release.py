@@ -15,8 +15,26 @@ from .common import (
     sha256_file,
     write_json,
 )
-from .config import load_config
+from .config import AssetConfig, load_config
+from .provenance import verify_bound_jsonl_gzip_sidecar
 from .validate import validate_all, validate_espeak_generator_consistency, validate_prebuilt_set
+
+
+def _require_publication_review(records: tuple[AssetConfig, ...]) -> None:
+    for record in records:
+        if record.transform != "en-us-gold-lexhint-expansion-v1":
+            continue
+        transform = read_json(MANIFEST_DIR / record.manifest_name).get("transform")
+        if not isinstance(transform, dict):
+            raise TypeError(f"expanded asset transform metadata is missing for {record.id}")
+        if (
+            transform.get("quality_status") != "quality_review_passed"
+            or transform.get("license_status") != "publication_review_approved"
+        ):
+            raise ValueError(
+                f"quality and licensing review gates are not passed for {record.id}: "
+                f"quality={transform.get('quality_status')}, license={transform.get('license_status')}"
+            )
 
 
 def prepare_release(
@@ -49,6 +67,7 @@ def prepare_release(
         verify_transform=not from_build,
         verify_source=not from_build,
     )
+    _require_publication_review(records)
 
     staging_dir = DIST_DIR / f".{tag}.staging"
     shutil.rmtree(staging_dir, ignore_errors=True)
@@ -97,11 +116,38 @@ def prepare_release(
     shared_rules_by_id: dict[str, dict[str, object]] = {}
     expected_resolver_files: set[str] = set()
     expected_binding_report_files: set[str] = set()
+    expected_provenance_sidecar_files: set[str] = set()
+    provenance_sidecar_count = 0
+    provenance_sidecar_total_size = 0
 
     for record in records:
         for source in (ASSET_DIR / record.asset_name, MANIFEST_DIR / record.manifest_name):
             add_file(source)
         manifest = read_json(MANIFEST_DIR / record.manifest_name)
+        raw_sidecars = manifest.get("sidecars", {})
+        manifest_asset = manifest.get("asset")
+        if not isinstance(raw_sidecars, dict):
+            raise TypeError(f"invalid sidecar metadata for {record.id}")
+        for kind, descriptor in raw_sidecars.items():
+            if not isinstance(kind, str) or not isinstance(descriptor, dict):
+                raise TypeError(f"invalid provenance sidecar descriptor for {record.id}")
+            name = descriptor.get("name")
+            if descriptor.get("kind") != kind or not isinstance(name, str) or Path(name).name != name:
+                raise ValueError(f"invalid provenance sidecar identity for {record.id}: {kind}")
+            sidecar_path = ASSET_DIR / name
+            if not isinstance(manifest_asset, dict):
+                raise TypeError(f"invalid sidecar metadata for {record.id}")
+            verify_bound_jsonl_gzip_sidecar(
+                sidecar_path,
+                descriptor,
+                asset_id=record.id,
+                asset_name=record.asset_name,
+                asset_sha256=str(manifest_asset["sha256"]),
+            )
+            add_file(sidecar_path)
+            expected_provenance_sidecar_files.add(name)
+            provenance_sidecar_count += 1
+            provenance_sidecar_total_size += int(descriptor["size"])
         resolver = manifest.get("shared_rules", manifest.get("resolver_index"))
         if manifest.get("shared_rules") is not None and manifest.get("resolver_index") != resolver:
             raise ValueError(f"legacy resolver alias differs from shared rules for {record.id}")
@@ -235,6 +281,9 @@ def prepare_release(
     staged_binding_reports = {path.name for path in staging_dir.glob("*.binding-report.json")}
     if staged_binding_reports != expected_binding_report_files:
         raise ValueError("release binding-report inventory does not match pronunciation capabilities")
+    staged_provenance_sidecars = {path.name for path in staging_dir.glob("*.jsonl.gz")}
+    if staged_provenance_sidecars != expected_provenance_sidecar_files:
+        raise ValueError("release provenance sidecar inventory does not match manifests")
     resolver_index_count = len(shared_rules_by_id)
     resolver_index_total_size = sum(int(item["size"]) for item in shared_rules_by_id.values())
     resolver_index_total_profiles = 0
@@ -263,6 +312,8 @@ def prepare_release(
             "version": version,
             "tag": tag,
             "asset_count": len(records),
+            "provenance_sidecar_count": provenance_sidecar_count,
+            "provenance_sidecar_total_size": provenance_sidecar_total_size,
             "resolver_index_count": resolver_index_count,
             "shared_rules_count": resolver_index_count,
             "shared_rules_total_size": resolver_index_total_size,
