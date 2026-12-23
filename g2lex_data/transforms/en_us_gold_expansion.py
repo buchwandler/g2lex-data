@@ -717,28 +717,20 @@ def transform_en_us_gold_expansion(
         return provenance if provenance is not None else _untraced_existing_provenance(entries)
     generated_count = 0
     backend: EspeakBackend | None = None
-    backend_error: str | None = None
 
     def generate_ipa(word: str) -> str:
-        nonlocal backend, backend_error
-        if backend_error is not None:
-            raise RuntimeError(backend_error)
-        if backend is None:
-            try:
-                backend = EspeakBackend(
-                    git_revision=str(inputs["espeak_git_revision"]),
-                    expected_version=str(inputs["espeak_expected_version"]),
-                    expected_library_sha256=str(inputs["espeak_library_sha256"]),
-                    expected_data_sha256=str(inputs["espeak_data_sha256"]),
-                )
-                backend.set_voice(str(inputs["espeak_voice"]))
-            except (OSError, RuntimeError, ValueError) as exc:
-                backend_error = str(exc)
-                raise
+        assert backend is not None
         return backend.phonemize_ipa(word)
 
     report_path = temp_dir / f"{record.slug}.pronunciation-provenance.jsonl.gz"
     try:
+        backend = EspeakBackend(
+            git_revision=str(inputs["espeak_git_revision"]),
+            expected_version=str(inputs["espeak_expected_version"]),
+            expected_library_sha256=str(inputs["espeak_library_sha256"]),
+            expected_data_sha256=str(inputs["espeak_data_sha256"]),
+        )
+        backend.set_voice(str(inputs["espeak_voice"]))
         expanded, final_rows = expand_inventory(
             baseline,
             iter_inventory_dispositions(lexicon.iter_entries(), existing_keys=existing_keys),

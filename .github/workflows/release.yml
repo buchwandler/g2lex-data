@@ -51,6 +51,8 @@ jobs:
           cache: pip
           cache-dependency-path: g2lex-data/pyproject.toml
       - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
+      - name: Install pinned eSpeak-NG
+        run: scripts/install_espeak_ng.sh
       - name: Download unsupported rolling LexHint dictionaries
         run: |
           lexhint dataset download ceb --variant dictionary --source-variant english
