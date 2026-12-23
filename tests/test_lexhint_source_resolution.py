@@ -306,11 +306,23 @@ def test_direct_and_pinned_lexhint_resolutions_coexist(
     monkeypatch.setattr(sources, "resolve_installed_dataset", resolve)
     monkeypatch.setattr(sources, "_lexhint_version", lambda: "0.4.8")
     monkeypatch.setattr(sources, "Lexicon", FakeLexicon)
-    direct_resolved = resolve_source(_record("de-de:lexhint-native"))
+    direct_record = _record("de-de:lexhint-native")
+    direct_inputs = dict(direct_record.transform_inputs or {})
+    direct_inputs.pop("lexhint_dataset_version")
+    direct_inputs.pop("lexhint_artifact_sha256")
+    direct_resolved = resolve_source(replace(direct_record, transform_inputs=direct_inputs))
     crane_resolved = resolve_lexhint_transform_input(crane_record)
     assert calls == [None, "2026.08.28"]
     assert direct_resolved.path == latest
     assert crane_resolved.path == pinned
+
+
+def test_german_native_and_crane_use_same_pinned_dataset() -> None:
+    native = _record("de-de:lexhint-native").transform_inputs
+    crane = _record("de-de:crane").transform_inputs
+    assert native is not None and crane is not None
+    for key in ("lexhint_dataset_version", "lexhint_artifact_sha256"):
+        assert native[key] == crane[key]
 
 
 def test_explicit_source_variants_never_cross_select(
