@@ -67,6 +67,33 @@ def _inventory(locale: str, source_ids: tuple[str, ...]) -> WordInventory:
     )
 
 
+
+def test_espeak_variant_verifies_before_publishing(monkeypatch, tmp_path) -> None:
+    record = _record("aa:espeak", "espeak", source_ids=("aa:source",), voice="aa")
+    monkeypatch.setattr(build_module, "ASSET_DIR", tmp_path / "assets")
+    monkeypatch.setattr(build_module, "MANIFEST_DIR", tmp_path / "manifests")
+    monkeypatch.setattr(build_module, "REPORT_DIR", tmp_path / "reports")
+    pair = EspeakPairResult({}, {}, (), {"generator": {}, "word_inventory": {}}, {}, {})
+
+    manifest = build_module._write_espeak_variant(
+        record,
+        entries={"word": "wɜɹd"},
+        binding_report={
+            "bindings": [],
+            "status_counts": {"bound": 0},
+            "reading_count": 0,
+            "rules_id": "fixture",
+            "phoneme_encoding": "ipa",
+        },
+        pair=pair,
+        inventory=_inventory("aa", record.source_ids),
+        source_paths={},
+        data_version="test",
+    )
+
+    assert manifest["verification"]["lossless"]
+    assert (tmp_path / "assets" / record.asset_name).is_file()
+
 def test_pair_members_and_parent_are_built_once(monkeypatch) -> None:
     parent = _record("aa:lexhint", "lexhint")
     normal = _record(

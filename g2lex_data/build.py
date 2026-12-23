@@ -879,10 +879,10 @@ def _write_espeak_variant(
         if not verification.get("lossless"):
             raise ValueError(f"lossless verification failed for {record.id}: {verification}")
         inspected = g2lex.inspect_file(staged_asset_path)
+        _verify_shared_rules_binding(staged_asset_path, record.id, binding_report)
         _publish_asset_without_resolver(
             staged_asset_path, asset_path, ASSET_DIR / f"g2lex-{record.slug}.pronresolve.json"
         )
-        _verify_shared_rules_binding(staged_asset_path, record.id, binding_report)
         REPORT_DIR.mkdir(parents=True, exist_ok=True)
         shutil.copy2(report_path, REPORT_DIR / f"{record.slug}.transform-report.json")
         if binding_report_path is not None:
