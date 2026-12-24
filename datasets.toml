@@ -1844,9 +1844,9 @@ source_size = 864923648
 phoneme_encoding = "kokoro-v1"
 provider = "LexHint, KokoroG2P and eSpeak-NG"
 revision = "2026.09.09"
-license_expression = "NOASSERTION"
-license_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/ATTRIBUTION.md"
-attribution = "English Wiktionary contributors; Wiktextract/Kaikki; LexHint native English dictionary, schema 10, dataset 2026.09.09 (CC-BY-SA 4.0 selected for Wiktionary-derived material; see upstream ATTRIBUTION.md); retained KokoroG2P 0.9.17 legacy source at commit 6ebdc3a89d608964e4b1b1b9958fb43b4574f04b (Apache-2.0); generated pronunciations with eSpeak-NG 1.52.0.1. Combined-asset licensing review remains pending."
+license_expression = "CC-BY-SA-4.0"
+license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
+attribution = "English Wiktionary contributors; LexHint native English dictionary, schema 10, dataset 2026.09.09, release data-en-native-2026.09.09 (source asset SHA-256 99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43; extracted SQLite SHA-256 a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3); Wiktextract/Kaikki extraction and transformation; normalized keys, selected source variants, Kokoro IPA conversion, partial-word variant exclusion, retained conversion failures, generated eSpeak-NG supplements. Owner-directed database-rights scope: CC BY-SA 4.0 for the Wiktionary-derived compilation. Retained KokoroG2P 0.9.17 source at commit 6ebdc3a89d608964e4b1b1b9958fb43b4574f04b remains attributed under Apache-2.0. Generated pronunciations: eSpeak-NG 1.52.0.1. See ATTRIBUTION.md and NOTICE-en-us-gold-expanded.md."
 source_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/lexhint-en-native-dictionary-s10-2026.09.09.sqlite3.gz"
 transform = "en-us-gold-lexhint-expansion-v1"
 [asset.transform_inputs]
@@ -1868,8 +1868,8 @@ espeak_voice = "en-us"
 espeak_library_sha256 = "f2fa91c2b3c5d5e3d55e9f24b46abe4be21ca2bb4e6d3c3538622b797e7f0815"
 espeak_data_sha256 = "9fc76c65d2fc8ffed4d288babaf4da0732417e9bf9d71e09bf9b2e38324d397c"
 generation_review_exclusions = { shtikels = "The pinned eSpeak-NG output spells out the initial letters S and H; do not publish without a supported lexical pronunciation." }
-quality_review_status = "sample_review_pending"
-license_review_status = "upstream_review_required_before_publication"
+quality_review_status = "quality_review_passed"
+license_review_status = "publication_review_approved"
 [[asset]]
 id = "en-gb:gold"
 language = "en-GB"

@@ -15,7 +15,7 @@ from .common import (
     sha256_file,
     write_json,
 )
-from .config import AssetConfig, load_config
+from .config import ROOT, AssetConfig, load_config
 from .provenance import verify_bound_jsonl_gzip_sidecar
 from .validate import validate_all, validate_espeak_generator_consistency, validate_prebuilt_set
 
@@ -35,6 +35,16 @@ def _require_publication_review(records: tuple[AssetConfig, ...]) -> None:
                 f"quality and licensing review gates are not passed for {record.id}: "
                 f"quality={transform.get('quality_status')}, license={transform.get('license_status')}"
             )
+
+
+def _release_notice_files(record: AssetConfig) -> tuple[Path, ...]:
+    if record.id != "en-us:gold-expanded":
+        return ()
+    return (
+        ROOT / "LICENSE",
+        ROOT / "docs/en-us-gold-expansion/ATTRIBUTION.md",
+        ROOT / "docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded.md",
+    )
 
 
 def prepare_release(
@@ -274,6 +284,9 @@ def prepare_release(
                 raise ValueError(f"conflicting shared rules for rules_id {rules_id}")
             shared_rules_by_id[rules_id] = dict(resolver)
             expected_resolver_files.add(index_name)
+
+        for notice in _release_notice_files(record):
+            add_file(notice)
 
     staged_resolver_files = {path.name for path in staging_dir.glob("*.pronresolve.json")}
     if staged_resolver_files != expected_resolver_files:
