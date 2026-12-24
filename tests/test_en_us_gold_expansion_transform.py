@@ -64,6 +64,28 @@ def test_existing_effective_keys_are_preserved_and_not_overwritten() -> None:
     assert report[2]["record_type"] == "legacy_only"
     assert report[2]["asset_keys"] == ["sel"]
 
+def test_lead_baseline_value_is_preserved_despite_lexhint_heteronyms() -> None:
+    existing = {"lead": "lˈid"}
+    rows = dispositions(
+        [
+            entry(
+                "lead",
+                "noun",
+                Pronunciation("[ˈlɛd]", ("US",)),
+                Pronunciation("[ˈliːd]", ("US",)),
+            )
+        ],
+        existing,
+    )
+    expanded, finalized = expand_inventory(
+        existing, rows, generate_ipa=lambda word: pytest.fail(f"unexpected generation for {word}")
+    )
+    report = next(iter(finalized))
+    assert expanded == existing
+    assert report["final_disposition"] == "existing"
+    assert [item["normalized_ipa"] for item in report["pronunciations"]] == ["ˈlɛd", "ˈliːd"]
+    assert report["output_pronunciations"][0]["kokoro_v1"] == "lˈid"
+
 def test_unlived_is_labeled_as_generated_and_keeps_generator_ipa() -> None:
     rows = dispositions([entry("unlived", "adjective")])
     expanded, finalized = expand_inventory(
@@ -77,6 +99,95 @@ def test_unlived_is_labeled_as_generated_and_keeps_generator_ipa() -> None:
     assert report["generation"]["review_status"] == "unreviewed"
     assert report["generation_trigger"] == "no_eligible_source_ipa"
 
+
+def test_partial_source_ipa_is_excluded_but_preserved_in_provenance() -> None:
+    rows = dispositions(
+        [
+            entry(
+                "hot dog",
+                "noun",
+                Pronunciation("[ˈhɑt.dɔɡ]", ("US",)),
+                Pronunciation("[-dɑɡ]", ("US",)),
+                Pronunciation("[-ˈdɑɡ]", ("US",)),
+            ),
+            entry("cryptoexchange", "noun", Pronunciation("[ˈkɹɪptoʊɛksʧeɪndʒ]", ("US",)), Pronunciation("[-ɛks-]", ("US",))),
+        ]
+    )
+    expanded, finalized = expand_inventory(
+        {}, rows, generate_ipa=lambda word: pytest.fail(f"unexpected generation for {word}"), codec=lambda ipa: ipa
+    )
+    reports = {row["normalized_key"]: row for row in finalized}
+    assert expanded["hot dog"] == "ˈhɑt.dɔɡ"
+    assert "dɑɡ" not in expanded["hot dog"]
+    assert len(reports["hot dog"]["excluded_partial_pronunciations"]) == 2
+    assert len(reports["cryptoexchange"]["excluded_partial_pronunciations"]) == 1
+    assert reports["hot dog"]["source_pronunciation_count"] == 3
+
+
+def test_partial_us_source_falls_back_to_complete_neutral_ipa() -> None:
+    rows = dispositions(
+        [
+            entry(
+                "word",
+                "noun",
+                Pronunciation("[-wɜɹd]", ("US",)),
+                Pronunciation("[ˈwɜɹd]"),
+            )
+        ]
+    )
+    expanded, finalized = expand_inventory(
+        {}, rows, generate_ipa=lambda word: pytest.fail(f"unexpected generation for {word}"), codec=lambda ipa: ipa
+    )
+    report = next(iter(finalized))
+    assert expanded["word"] == "ˈwɜɹd"
+    assert report["selected_source_categories"] == ["neutral_ipa"]
+    assert len(report["excluded_partial_pronunciations"]) == 1
+
+def test_configured_generation_review_exclusion_stays_unresolved() -> None:
+    rows = dispositions([entry("shtikels")])
+    expanded, finalized = expand_inventory(
+        {},
+        rows,
+        generate_ipa=lambda word: "ˌɛsˈeɪtʃtˈɪkəlz",
+        generation_review_exclusions={
+            "shtikels": "letter-name pronunciation is not supported by lexical evidence"
+        },
+    )
+    report = next(iter(finalized))
+    assert expanded == {}
+    assert report["final_disposition"] == "unresolved_generation_review_required"
+    assert report["generation"]["original_ipa"] == "ˌɛsˈeɪtʃtˈɪkəlz"
+    assert report["generation"]["review_status"] == "blocked_pending_review"
+    assert report["unknown_outputs"][0]["reason"] == "generation_review_required"
+
+def test_supported_source_variants_survive_other_conversion_failures() -> None:
+    rows = dispositions(
+        [
+            entry(
+                "Nguyen",
+                "name",
+                Pronunciation("[wɪn]", ("US",)),
+                Pronunciation("[nwɪn]", ("US",)),
+                Pronunciation("[ˈnuːjən]", ("US",)),
+            )
+        ]
+    )
+
+    def codec(ipa: str) -> str:
+        if "ː" in ipa:
+            raise ValueError("unsupported length mark")
+        return ipa
+
+    expanded, finalized = expand_inventory(
+        {}, rows, generate_ipa=lambda word: pytest.fail(f"unexpected generation for {word}"), codec=codec
+    )
+    report = next(iter(finalized))
+    assert expanded["nguyen"] == ("wɪn", "nwɪn")
+    assert report["final_disposition"] == "added_us_tagged_ipa"
+    assert report["output_has_pronunciation"] is True
+    assert report["conversion_failures"][0]["reason"] == "unsupported length mark"
+    assert report["unknown_outputs"][0]["reason"] == "source_conversion_failure"
+    assert report["unknown_outputs"][0]["source_references"][0]["original_ipa"] == "[ˈnuːjən]"
 
 def test_lossy_source_conversion_falls_back_to_generator_with_failure_record() -> None:
     rows = dispositions([entry("word", "noun", Pronunciation("[ˈwɜːd]", ("US",)))])

@@ -325,11 +325,20 @@ def _untraced_existing_provenance(
     }
 
 
-def _selected_evidence(row: Mapping[str, Any]) -> list[dict[str, object]]:
+def _partial_ipa(item: Mapping[str, object]) -> bool:
+    ipa = str(item["normalized_ipa"]).strip()
+    return ipa.startswith("-") or ipa.endswith("-")
+
+
+def _selected_evidence(row: Mapping[str, Any]) -> tuple[list[dict[str, object]], list[dict[str, object]]]:
     by_pos: dict[str, list[dict[str, object]]] = {}
+    partial: list[dict[str, object]] = []
     for raw in row["pronunciations"]:
         category = raw["evidence_category"]
         if category not in {"us_tagged_ipa", "neutral_ipa"}:
+            continue
+        if _partial_ipa(raw):
+            partial.append(raw)
             continue
         pos = normalize_pos(str(raw["pos"]))
         by_pos.setdefault(pos, []).append(raw)
@@ -338,7 +347,7 @@ def _selected_evidence(row: Mapping[str, Any]) -> list[dict[str, object]]:
     for values in by_pos.values():
         us = [item for item in values if item["evidence_category"] == "us_tagged_ipa"]
         selected.extend(us or [item for item in values if item["evidence_category"] == "neutral_ipa"])
-    return selected
+    return selected, partial
 
 
 def _source_reference(item: Mapping[str, object]) -> dict[str, object]:
@@ -357,17 +366,25 @@ def _convert_selected(
     key: str,
     selected: list[dict[str, object]],
     codec: Callable[[str], str],
-) -> tuple[object, list[dict[str, object]], tuple[str, ...]]:
+) -> tuple[object, list[dict[str, object]], tuple[str, ...], list[dict[str, object]]]:
     by_pos: dict[str, list[str]] = {}
     converted_records: list[tuple[str, str, dict[str, object]]] = []
+    failed_records: list[tuple[str, dict[str, object]]] = []
     for item in selected:
         ipa = str(item["normalized_ipa"])
-        output = codec(ipa)
+        try:
+            output = codec(ipa)
+        except ValueError as exc:
+            failed_records.append((str(exc), item))
+            continue
         pos = normalize_pos(str(item["pos"]))
         values = by_pos.setdefault(pos, [])
         if output not in values:
             values.append(output)
         converted_records.append((pos, output, item))
+    if not converted_records:
+        reasons = "; ".join(dict.fromkeys(reason for reason, _ in failed_records))
+        raise ValueError(reasons)
 
     sequences = tuple(tuple(values) for values in by_pos.values())
     unknown_pos = set(by_pos) - set(SELECTOR_ORDER)
@@ -410,8 +427,12 @@ def _convert_selected(
             record["source_references"].append(reference)
         record["provenance_status"] = "traced"
 
-    categories = tuple(dict.fromkeys(str(item["evidence_category"]) for item in selected))
-    return value, list(output_records.values()), categories
+    categories = tuple(dict.fromkeys(str(item["evidence_category"]) for _, _, item in converted_records))
+    failures = [
+        {"reason": reason, "source_reference": _source_reference(item)}
+        for reason, item in failed_records
+    ]
+    return value, list(output_records.values()), categories, failures
 
 
 def expand_inventory(
@@ -421,8 +442,10 @@ def expand_inventory(
     generate_ipa: Callable[[str], str],
     codec: Callable[[str], str] = convert_ipa_to_kokoro,
     existing_provenance: Callable[[str, list[tuple[str, object]]], dict[str, object]] | None = None,
+    generation_review_exclusions: Mapping[str, str] | None = None,
 ) -> tuple[dict[str, object], Iterable[dict[str, object]]]:
     """Preserve the baseline and add supported source IPA or labeled generator output."""
+    generation_review_exclusions = generation_review_exclusions or {}
     expanded = dict(existing)
     existing_keys = {normalize_key(key) for key in existing}
     existing_by_normalized: dict[str, list[tuple[str, object]]] = {}
@@ -455,11 +478,15 @@ def expand_inventory(
                 yield row
                 continue
 
-            selected = _selected_evidence(row)
+            selected, partial = _selected_evidence(row)
+            if partial:
+                row["excluded_partial_pronunciations"] = [
+                    _source_reference(item) for item in partial
+                ]
             conversion_error: str | None = None
             if selected:
                 try:
-                    value, output_records, categories = _convert_selected(key, selected, codec)
+                    value, output_records, categories, failures = _convert_selected(key, selected, codec)
                 except ValueError as exc:
                     conversion_error = str(exc)
                     row["conversion_failure"] = {
@@ -471,6 +498,18 @@ def expand_inventory(
                     row["selected_source_categories"] = list(categories)
                     row["output_pronunciations"] = output_records
                     row["unknown_outputs"] = []
+                    if failures:
+                        row["conversion_failures"] = failures
+                        row["unknown_outputs"] = [
+                            {
+                                "asset_key": key,
+                                "selectors": ["DEFAULT"],
+                                "reason": "source_conversion_failure",
+                                "failure": failure["reason"],
+                                "source_references": [failure["source_reference"]],
+                            }
+                            for failure in failures
+                        ]
                     if categories == ("us_tagged_ipa",):
                         row["final_disposition"] = "added_us_tagged_ipa"
                     elif categories == ("neutral_ipa",):
@@ -514,6 +553,31 @@ def expand_inventory(
                 "review_status": "unreviewed",
                 "uncertainty": "generated_not_attested",
             }
+            review_exclusion = generation_review_exclusions.get(key)
+            if review_exclusion is not None:
+                row["final_disposition"] = "unresolved_generation_review_required"
+                row["generation"] = {
+                    "input_key": generator_key,
+                    "original_ipa": generated_ipa,
+                    "generator": "eSpeak-NG",
+                    "review_status": "blocked_pending_review",
+                    "uncertainty": "generated_not_attested",
+                    "review_exclusion_reason": review_exclusion,
+                }
+                row["output_has_pronunciation"] = False
+                row["output_pronunciation_count"] = 0
+                row["output_pronunciations"] = []
+                row["unknown_outputs"] = [
+                    {
+                        "asset_key": key,
+                        "selectors": ["DEFAULT"],
+                        "reason": "generation_review_required",
+                        "failure": review_exclusion,
+                        "source_references": [generation_reference],
+                    }
+                ]
+                yield row
+                continue
             try:
                 generated = codec(generated_ipa)
             except ValueError as exc:
@@ -671,6 +735,18 @@ def transform_en_us_gold_expansion(
 ) -> TransformResult:
     from ..lexhint_inventory import iter_inventory_dispositions, write_inventory_dispositions
     inputs = record.transform_inputs or {}
+    raw_generation_exclusions = inputs.get("generation_review_exclusions", {})
+    if not isinstance(raw_generation_exclusions, dict) or any(
+        not isinstance(key, str)
+        or not key.strip()
+        or not isinstance(reason, str)
+        or not reason.strip()
+        for key, reason in raw_generation_exclusions.items()
+    ):
+        raise ValueError("generation_review_exclusions must map non-empty keys to non-empty reasons")
+    generation_review_exclusions = {
+        normalize_key(key): reason.strip() for key, reason in raw_generation_exclusions.items()
+    }
     resolved_source = _pinned_source_metadata(source, inputs, source_metadata)
     quality_status = inputs.get("quality_review_status", "sample_review_pending")
     license_status = inputs.get(
@@ -735,6 +811,7 @@ def transform_en_us_gold_expansion(
             baseline,
             iter_inventory_dispositions(lexicon.iter_entries(), existing_keys=existing_keys),
             generate_ipa=generate_ipa,
+            generation_review_exclusions=generation_review_exclusions,
             existing_provenance=legacy_provenance_for_key,
         )
         summary = write_inventory_dispositions(

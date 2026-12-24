@@ -120,6 +120,7 @@ def test_inventory_writer_counts_legacy_only_asset_keys_separately(tmp_path: Pat
             "final_disposition": "existing",
             "output_has_pronunciation": True,
             "conversion_failure": {"reason": "source codec failure"},
+            "conversion_failures": [{"reason": "unsupported length mark", "source_reference": {}}],
             "generation_trigger": "conversion_failure",
             "output_pronunciations": [
                 {"kokoro_v1": "wɜɹd", "asset_variants": [], "source_references": []}
@@ -160,4 +161,6 @@ def test_inventory_writer_counts_legacy_only_asset_keys_separately(tmp_path: Pat
     assert summary["generation_trigger_counts"] == {"conversion_failure": 1}
     assert summary["conversion_failure_key_count"] == 1
     assert summary["conversion_failure_reason_counts"] == {"source codec failure": 1}
+    assert summary["source_variant_conversion_failure_count"] == 1
+    assert summary["source_variant_conversion_failure_reason_counts"] == {"unsupported length mark": 1}
     assert [row["record_type"] for row in rows] == ["key", "legacy_only"]

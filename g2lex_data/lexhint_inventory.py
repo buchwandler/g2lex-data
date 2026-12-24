@@ -147,6 +147,7 @@ def write_inventory_dispositions(
     evidence_counts: Counter[str] = Counter()
     generation_trigger_counts: Counter[str] = Counter()
     conversion_failure_reason_counts: Counter[str] = Counter()
+    source_variant_conversion_failure_counts: Counter[str] = Counter()
     generated_conversion_failure_reason_counts: Counter[str] = Counter()
     generation_failure_reason_counts: Counter[str] = Counter()
     sidecar_record_count = 0
@@ -198,6 +199,11 @@ def write_inventory_dispositions(
                 conversion_failure.get("reason"), str
             ):
                 conversion_failure_reason_counts[conversion_failure["reason"]] += 1
+            source_variant_failures = row.get("conversion_failures")
+            if isinstance(source_variant_failures, list):
+                for failure in source_variant_failures:
+                    if isinstance(failure, dict) and isinstance(failure.get("reason"), str):
+                        source_variant_conversion_failure_counts[failure["reason"]] += 1
             generated_conversion_failure = row.get("generated_conversion_failure")
             if isinstance(generated_conversion_failure, str):
                 generated_conversion_failure_reason_counts[generated_conversion_failure] += 1
@@ -230,6 +236,10 @@ def write_inventory_dispositions(
         "initial_disposition_counts": dict(sorted(initial_counts.items())),
         "final_disposition_counts": dict(sorted(final_counts.items())),
         "generation_trigger_counts": dict(sorted(generation_trigger_counts.items())),
+        "source_variant_conversion_failure_count": sum(source_variant_conversion_failure_counts.values()),
+        "source_variant_conversion_failure_reason_counts": dict(
+            sorted(source_variant_conversion_failure_counts.items())
+        ),
         "conversion_failure_key_count": sum(conversion_failure_reason_counts.values()),
         "conversion_failure_reason_counts": dict(sorted(conversion_failure_reason_counts.items())),
         "generated_conversion_failure_key_count": sum(

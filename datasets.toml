@@ -1846,7 +1846,7 @@ provider = "LexHint, KokoroG2P and eSpeak-NG"
 revision = "2026.09.09"
 license_expression = "NOASSERTION"
 license_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/ATTRIBUTION.md"
-attribution = "English Wiktionary contributors; Wiktextract/Kaikki; LexHint datasets; KokoroG2P contributors; eSpeak-NG generated pronunciations. Combined terms and publication attribution require review."
+attribution = "English Wiktionary contributors; Wiktextract/Kaikki; LexHint native English dictionary, schema 10, dataset 2026.09.09 (CC-BY-SA 4.0 selected for Wiktionary-derived material; see upstream ATTRIBUTION.md); retained KokoroG2P 0.9.17 legacy source at commit 6ebdc3a89d608964e4b1b1b9958fb43b4574f04b (Apache-2.0); generated pronunciations with eSpeak-NG 1.52.0.1. Combined-asset licensing review remains pending."
 source_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/lexhint-en-native-dictionary-s10-2026.09.09.sqlite3.gz"
 transform = "en-us-gold-lexhint-expansion-v1"
 [asset.transform_inputs]
@@ -1867,6 +1867,7 @@ espeak_expected_version = "1.52.0.1"
 espeak_voice = "en-us"
 espeak_library_sha256 = "f2fa91c2b3c5d5e3d55e9f24b46abe4be21ca2bb4e6d3c3538622b797e7f0815"
 espeak_data_sha256 = "9fc76c65d2fc8ffed4d288babaf4da0732417e9bf9d71e09bf9b2e38324d397c"
+generation_review_exclusions = { shtikels = "The pinned eSpeak-NG output spells out the initial letters S and H; do not publish without a supported lexical pronunciation." }
 quality_review_status = "sample_review_pending"
 license_review_status = "upstream_review_required_before_publication"
 [[asset]]
