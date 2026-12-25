@@ -1,0 +1,32 @@
+{
+  "classification": "observational-noncanonical",
+  "description": "Behavioral reference for the locally observed runtime only. It is not a canonical release oracle.",
+  "stable_identity": {
+    "schema_version": 1,
+    "engine": "espeak-ng",
+    "engine_version": "1.52.0",
+    "upstream_revision": null,
+    "library_sha256": "b15ce0803b26254e8a0d088c6b9281a2637b2b02613147cc320cfdefaf2c3ccf",
+    "data_sha256": "4a02d358685aed4ac898f32c207f55499b3435fe94fa2932855225dad27e39af",
+    "provider": "espeakng-loader",
+    "runtime_package_version": "0.1.6",
+    "loader_package_version": "0.2.4",
+    "platform": "linux-x86_64",
+    "native_mode": true,
+    "phoneme_output_api": "native-trace",
+    "phoneme_parity": "exact",
+    "exact_clause_api": false
+  },
+  "voice": "en-us",
+  "entries": {
+    "-'": {"ipa": "", "ipa3": ""},
+    "batman": {"ipa": "bˈætmæn", "ipa3": "bˈætmæn"},
+    "café": {"ipa": "kæfˈeɪ", "ipa3": "kæfˈe‍ɪ"},
+    "can't": {"ipa": "kˈænt", "ipa3": "kˈænt"},
+    "church": {"ipa": "tʃˈɜːtʃ", "ipa3": "t‍ʃˈɜːt‍ʃ"},
+    "hello": {"ipa": "həlˈoʊ", "ipa3": "həlˈo‍ʊ"},
+    "judge": {"ipa": "dʒˈʌdʒ", "ipa3": "d‍ʒˈʌd‍ʒ"},
+    "résumé": {"ipa": "ɹˈɛzuːmˌeɪ", "ipa3": "ɹˈɛzuːmˌe‍ɪ"}
+  },
+  "canonical_json_sha256": "bc1f0cf7d23d88f6c8ae059e93c0e2d3108098a70bb4964e99355854b179e762"
+}

@@ -1,24 +1,55 @@
 from __future__ import annotations
 
-import shutil
+import sys
 from types import SimpleNamespace
 
 import pytest
 
+import g2lex_data.build as build_module
+import g2lex_data.catalog as catalog_module
+import g2lex_data.common as common_module
+import g2lex_data.release as release_module
+import g2lex_data.validate as validate_module
 from g2lex_data.build import build_one
 from g2lex_data.catalog import build_catalog
-from g2lex_data.common import ASSET_DIR, CATALOG_PATH
-from g2lex_data.config import ROOT, load_config
+from g2lex_data.common import ASSET_DIR
+from g2lex_data.config import load_config
 from g2lex_data.release import prepare_release
 from g2lex_data.validate import validate_one
 
 
 @pytest.fixture(autouse=True)
-def clean_outputs() -> None:
-    shutil.rmtree(ROOT / "build", ignore_errors=True)
-    shutil.rmtree(ROOT / "dist", ignore_errors=True)
-    CATALOG_PATH.unlink(missing_ok=True)
+def isolate_output_paths(tmp_path, monkeypatch) -> None:
+    build_dir = tmp_path / "build"
+    paths = {
+        "BUILD_DIR": build_dir,
+        "ASSET_DIR": build_dir / "assets",
+        "MANIFEST_DIR": build_dir / "manifests",
+        "REPORT_DIR": build_dir / "reports",
+        "CATALOG_PATH": tmp_path / "catalog.json",
+        "DIST_DIR": tmp_path / "dist",
+    }
+    for module in (common_module, build_module, catalog_module, release_module, validate_module):
+        for name, value in paths.items():
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, value)
+    build_catalog_original = build_catalog
+    validate_catalog_original = validate_module.validate_catalog
 
+    def build_catalog_to_temp(*args, **kwargs):
+        kwargs.setdefault("output", paths["CATALOG_PATH"])
+        return build_catalog_original(*args, **kwargs)
+
+    def validate_catalog_in_temp(path=None, *, ids=None):
+        catalog_path = paths["CATALOG_PATH"] if path is None else path
+        return validate_catalog_original(catalog_path, ids=ids)
+
+    monkeypatch.setattr(catalog_module, "build_catalog", build_catalog_to_temp)
+    monkeypatch.setattr(release_module, "build_catalog", build_catalog_to_temp)
+    monkeypatch.setattr(validate_module, "validate_catalog", validate_catalog_in_temp)
+    test_module = sys.modules[__name__]
+    monkeypatch.setattr(test_module, "ASSET_DIR", paths["ASSET_DIR"])
+    monkeypatch.setattr(test_module, "build_catalog", build_catalog_to_temp)
 
 def _demo_records():
     return [load_config().asset(identifier) for identifier in ("de-de:demo", "en-us:demo-cmu")]
@@ -97,9 +128,72 @@ def test_generator_identity_rejects_mixed_shards(monkeypatch, field: str) -> Non
     }
     monkeypatch.setattr(validate_module, "read_json", lambda path: manifests[path.name])
 
+    manifests["bb.manifest.json"] = {"transform": {"inputs": {"generator": generator}}}
+    validate_module.validate_espeak_generator_consistency(records)
+    manifests["bb.manifest.json"] = {
+        "transform": {"inputs": {"generator": {**generator, field: "other"}}}
+    }
+
     with pytest.raises(ValueError, match="generator identity differs"):
         validate_module.validate_espeak_generator_consistency(records)
 
+
+def test_generator_consistency_uses_stable_fingerprint(monkeypatch) -> None:
+    from g2lex_data import validate as validate_module
+    from g2lex_data.espeak import stable_identity_fingerprint
+
+    records = [
+        SimpleNamespace(
+            id="aa:espeak", source_provider="g2lex-assets", manifest_name="aa.manifest.json"
+        ),
+        SimpleNamespace(
+            id="bb:espeak", source_provider="g2lex-assets", manifest_name="bb.manifest.json"
+        ),
+    ]
+    stable_identity = {
+        "schema_version": 1,
+        "engine_version": "1.52.0",
+        "upstream_revision": "revision",
+        "library_sha256": "library",
+        "data_sha256": "data",
+    }
+    generator = {
+        "version": "1.52.0",
+        "git_revision": "revision",
+        "library_sha256": "library",
+        "data_sha256": "data",
+        "stable_identity": stable_identity,
+        "stable_identity_sha256": stable_identity_fingerprint(stable_identity),
+    }
+    manifests = {
+        "aa.manifest.json": {"transform": {"inputs": {"generator": generator}}},
+        "bb.manifest.json": {"transform": {"inputs": {"generator": generator}}},
+    }
+    monkeypatch.setattr(validate_module, "read_json", lambda path: manifests[path.name])
+
+    validate_module.validate_espeak_generator_consistency(records)
+
+    changed_identity = {**stable_identity, "library_sha256": "other-library"}
+    changed_generator = {
+        **generator,
+        "library_sha256": "other-library",
+        "stable_identity": changed_identity,
+        "stable_identity_sha256": stable_identity_fingerprint(changed_identity),
+    }
+    manifests["bb.manifest.json"] = {
+        "transform": {"inputs": {"generator": changed_generator}}
+    }
+    with pytest.raises(ValueError, match="generator identity differs"):
+        validate_module.validate_espeak_generator_consistency(records)
+
+    changed_generator["stable_identity_sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="fingerprint mismatch"):
+        validate_module.validate_espeak_generator_consistency(records)
+
+    changed_generator["stable_identity"] = None
+    changed_generator["stable_identity_sha256"] = None
+    with pytest.raises(ValueError, match="invalid stable eSpeak"):
+        validate_module.validate_espeak_generator_consistency(records)
 
 
 def test_expanded_release_stages_notices_and_rejects_pending_review(

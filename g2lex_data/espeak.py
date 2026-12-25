@@ -1,12 +1,17 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import platform
 from dataclasses import dataclass
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Self
+
+try:
+    from typing import Self
+except ImportError:
+    from typing_extensions import Self
 
 
 def _sha256_file(path: Path) -> str:
@@ -44,6 +49,13 @@ def versions_compatible(actual: str, expected: str) -> bool:
     return actual == expected or actual == f"{expected}.1" or expected == f"{actual}.1"
 
 
+def stable_identity_fingerprint(stable_identity: dict[str, object]) -> str:
+    encoded = json.dumps(
+        stable_identity, ensure_ascii=False, sort_keys=True, separators=(",", ":")
+    ).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
+
+
 @dataclass(frozen=True, slots=True)
 class EspeakIdentity:
     version: str
@@ -79,6 +91,38 @@ class EspeakIdentity:
             "phoneme_output_api": self.phoneme_output_api,
             "phoneme_parity": self.phoneme_parity,
             "exact_clause_api": self.exact_clause_api,
+            "expected_library_sha256": self.expected_library_sha256,
+            "expected_data_sha256": self.expected_data_sha256,
+        }
+
+    def stable_dict(self) -> dict[str, object]:
+        return {
+            "schema_version": 1,
+            "engine": "espeak-ng",
+            "engine_version": self.version,
+            "upstream_revision": self.git_revision,
+            "library_sha256": self.library_sha256,
+            "data_sha256": self.data_sha256,
+            "provider": self.provider,
+            "runtime_package_version": self.runtime_package_version,
+            "loader_package_version": self.loader_package_version,
+            "platform": self.platform,
+            "native_mode": self.native_mode,
+            "phoneme_output_api": self.phoneme_output_api,
+            "phoneme_parity": self.phoneme_parity,
+            "exact_clause_api": self.exact_clause_api,
+        }
+
+    @property
+    def stable_fingerprint(self) -> str:
+        return stable_identity_fingerprint(self.stable_dict())
+
+    def execution_diagnostics_dict(self) -> dict[str, object]:
+        return {
+            "library_path": str(self.library_path),
+            "data_path": str(self.data_path),
+            "provider": self.provider,
+            "platform": self.platform,
             "expected_library_sha256": self.expected_library_sha256,
             "expected_data_sha256": self.expected_data_sha256,
         }
@@ -226,4 +270,9 @@ class EspeakBackend:
         self.close()
 
 
-__all__ = ["EspeakBackend", "EspeakIdentity", "versions_compatible"]
+__all__ = [
+    "EspeakBackend",
+    "EspeakIdentity",
+    "stable_identity_fingerprint",
+    "versions_compatible",
+]

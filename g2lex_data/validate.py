@@ -17,6 +17,7 @@ from .common import (
     sha256_file,
 )
 from .config import AssetConfig, load_config
+from .espeak import stable_identity_fingerprint
 from .inventory import build_word_inventory, logical_sha256_for_keys
 from .pronresolve_binding import bind_shared_rules
 from .provenance import verify_bound_jsonl_gzip_sidecar
@@ -767,7 +768,7 @@ def validate_prebuilt_set(*, ids: list[str] | None = None, data_version: str) ->
 
 
 def validate_espeak_generator_consistency(records: Iterable[AssetConfig]) -> None:
-    identities: set[tuple[object, object, object, object]] = set()
+    identities: set[tuple[object, ...]] = set()
     for record in records:
         if record.source_provider != "g2lex-assets":
             continue
@@ -775,14 +776,38 @@ def validate_espeak_generator_consistency(records: Iterable[AssetConfig]) -> Non
         generator = (manifest.get("transform") or {}).get("inputs", {}).get("generator")
         if not isinstance(generator, dict):
             raise TypeError(f"missing eSpeak generator identity for {record.id}")
-        identities.add(
-            (
+        stable_identity = generator.get("stable_identity")
+        stable_fingerprint = generator.get("stable_identity_sha256")
+        if "stable_identity" not in generator and "stable_identity_sha256" not in generator:
+            identity = (
+                "legacy",
                 generator.get("version"),
                 generator.get("git_revision"),
                 generator.get("library_sha256"),
                 generator.get("data_sha256"),
             )
-        )
+        else:
+            if (
+                not isinstance(stable_identity, dict)
+                or stable_identity.get("schema_version") != 1
+                or not isinstance(stable_fingerprint, str)
+            ):
+                raise ValueError(f"invalid stable eSpeak generator identity for {record.id}")
+            if stable_identity_fingerprint(stable_identity) != stable_fingerprint:
+                raise ValueError(f"stable eSpeak generator fingerprint mismatch for {record.id}")
+            legacy_fields = {
+                "version": "engine_version",
+                "git_revision": "upstream_revision",
+                "library_sha256": "library_sha256",
+                "data_sha256": "data_sha256",
+            }
+            if any(
+                generator.get(legacy_key) != stable_identity.get(stable_key)
+                for legacy_key, stable_key in legacy_fields.items()
+            ):
+                raise ValueError(f"stable eSpeak identity disagrees with legacy fields for {record.id}")
+            identity = ("stable", stable_fingerprint)
+        identities.add(identity)
     if len(identities) > 1:
         raise ValueError("eSpeak generator identity differs across release shards")
 

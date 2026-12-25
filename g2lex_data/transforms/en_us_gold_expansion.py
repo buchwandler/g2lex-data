@@ -12,7 +12,7 @@ from lexhint import Lexicon
 
 from ..common import ROOT, sha256_file
 from ..config import AssetConfig, load_config
-from ..espeak import EspeakBackend
+from ..espeak import EspeakBackend, EspeakIdentity
 from . import TransformResult, TransformSidecar
 from .common import SELECTOR_ORDER, normalize_key, normalize_pos, ordered_selectors, plain_value
 from .kokoro_legacy import transform_kokoro_legacy
@@ -21,6 +21,18 @@ TRANSFORM_VERSION = "en-us-gold-lexhint-expansion-v1"
 _LOSSY_SYMBOLS = frozenset("ːɫɻʍɒɐrʰʷʲ˞ⁿˠˤˀ⁽⁾")
 _TIE_MARKS = frozenset("͜͡")
 
+
+def _generator_runtime_record(identity: EspeakIdentity) -> dict[str, object]:
+    return {
+        "version": identity.version,
+        "source_revision": identity.git_revision,
+        "library_sha256": identity.library_sha256,
+        "data_sha256": identity.data_sha256,
+        "runtime_identity": identity.to_dict(),
+        "stable_identity": identity.stable_dict(),
+        "stable_identity_sha256": identity.stable_fingerprint,
+        "execution_diagnostics": identity.execution_diagnostics_dict(),
+    }
 
 def convert_ipa_to_kokoro(ipa: str) -> str:
     """Convert supported US English IPA without accepting known lossy codec rewrites."""
@@ -832,14 +844,7 @@ def transform_en_us_gold_expansion(
             encoding="utf-8",
         )
         if backend is not None:
-            identity = backend.identity
-            generator_runtime = {
-                "version": identity.version,
-                "source_revision": identity.git_revision,
-                "library_sha256": identity.library_sha256,
-                "data_sha256": identity.data_sha256,
-                "runtime_identity": identity.to_dict(),
-            }
+            generator_runtime = _generator_runtime_record(backend.identity)
         else:
             generator_runtime = None
     finally:

@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import g2lex
 import pytest
 from lexhint import DictionaryEntry, Pronunciation
 
+from g2lex_data.espeak import EspeakIdentity
 from g2lex_data.lexhint_inventory import iter_inventory_dispositions
 from g2lex_data.transforms.en_us_gold_expansion import (
+    _generator_runtime_record,
     build_legacy_provenance,
     convert_ipa_to_kokoro,
     expand_inventory,
@@ -21,6 +24,34 @@ def entry(word: str, pos: str = "noun", *pronunciations: Pronunciation) -> Dicti
 def dispositions(entries: list[DictionaryEntry], existing: dict[str, object] | None = None) -> list[dict[str, Any]]:
     existing_keys = {key.lower() for key in (existing or {})}
     return list(iter_inventory_dispositions(entries, existing_keys=existing_keys))
+
+
+def test_generator_runtime_provenance_keeps_legacy_and_adds_stable_identity() -> None:
+    identity = EspeakIdentity(
+        version="1.52.0",
+        git_revision="revision",
+        library_path=Path("/engine/libespeak-ng.so"),
+        library_sha256="a" * 64,
+        data_path=Path("/engine/espeak-ng-data"),
+        data_sha256="b" * 64,
+        provider="native-provider",
+        runtime_package_version="0.1.6",
+        loader_package_version="0.2.4",
+        platform="linux-x86_64",
+        native_mode=True,
+        phoneme_output_api="native-trace",
+        phoneme_parity="exact",
+        exact_clause_api=True,
+        expected_library_sha256="a" * 64,
+        expected_data_sha256="b" * 64,
+    )
+
+    runtime = _generator_runtime_record(identity)
+
+    assert runtime["runtime_identity"] == identity.to_dict()
+    assert runtime["stable_identity"] == identity.stable_dict()
+    assert runtime["stable_identity_sha256"] == identity.stable_fingerprint
+    assert runtime["execution_diagnostics"] == identity.execution_diagnostics_dict()
 
 
 def test_source_precedence_is_per_pos_and_preserves_distinct_selectors() -> None:

@@ -61,6 +61,9 @@ def _identity_report(backend: EspeakBackend) -> dict[str, object]:
         "library_sha256": identity.library_sha256,
         "data_path": str(identity.data_path),
         "runtime_identity": identity.to_dict(),
+        "stable_identity": identity.stable_dict(),
+        "stable_identity_sha256": identity.stable_fingerprint,
+        "execution_diagnostics": identity.execution_diagnostics_dict(),
         "data_sha256": identity.data_sha256,
     }
 

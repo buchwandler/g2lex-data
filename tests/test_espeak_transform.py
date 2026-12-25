@@ -17,6 +17,9 @@ class FakeBackend:
         data_path="/test/espeak-data",
         data_sha256="b" * 64,
         to_dict=lambda: {"provider": "test"},
+        stable_dict=lambda: {"schema_version": 1, "library_sha256": "a" * 64},
+        stable_fingerprint="c" * 64,
+        execution_diagnostics_dict=lambda: {"library_path": "/test/libespeak-ng.so"},
     )
 
     def __init__(self, values: dict[str, tuple[str, str]]) -> None:
@@ -67,6 +70,11 @@ def test_pair_skips_keys_without_pronunciation() -> None:
     assert report["skipped_entry_count"] == 1
     assert report["skipped_keys"] == ["-'"]
     assert report["logical_sha256"] == report["generated_logical_sha256"]
+
+    generator = result.shared_report["generator"]
+    assert generator["stable_identity"] == {"schema_version": 1, "library_sha256": "a" * 64}
+    assert generator["stable_identity_sha256"] == "c" * 64
+    assert generator["execution_diagnostics"] == {"library_path": "/test/libespeak-ng.so"}
 
 
 def test_pair_rejects_mode_availability_mismatch() -> None:

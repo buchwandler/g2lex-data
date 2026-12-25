@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
@@ -34,8 +35,8 @@ def fake_runtime(monkeypatch: pytest.MonkeyPatch, tmp_path: Path):
             self.info = SimpleNamespace(
                 implementation=self.implementation,
                 version=self.version,
-                library=str(library_path),
-                data=str(data_path),
+                library=str(library or library_path),
+                data=str(data or data_path),
                 source="espeakng-loader",
                 phoneme_output_api="native-trace",
                 phoneme_parity="exact",
@@ -80,6 +81,82 @@ def _data_hash(path: Path) -> str:
     return digest.hexdigest()
 
 
+def _engine_inputs(root: Path, *, library: bytes, dictionary: bytes) -> tuple[Path, Path]:
+    root.mkdir(parents=True)
+    library_path = root / "libespeak-ng.so"
+    library_path.write_bytes(library)
+    data_path = root / "espeak-ng-data"
+    data_path.mkdir()
+    (data_path / "en_dict").write_bytes(dictionary)
+    return library_path, data_path
+
+
+def _identity_at(library_path: Path, data_path: Path) -> espeak.EspeakIdentity:
+    with espeak.EspeakBackend(library_path=library_path, data_path=data_path) as backend:
+        return backend.identity
+
+
+def test_stable_identity_fingerprint_ignores_input_relocation(fake_runtime, tmp_path: Path) -> None:
+    first = _engine_inputs(
+        tmp_path / "first", library=b"same library", dictionary=b"same dictionary"
+    )
+    second = _engine_inputs(
+        tmp_path / "second", library=b"same library", dictionary=b"same dictionary"
+    )
+
+    first_identity = _identity_at(*first)
+    second_identity = _identity_at(*second)
+
+    assert first_identity.stable_dict() == second_identity.stable_dict()
+    assert first_identity.stable_fingerprint == second_identity.stable_fingerprint
+    assert first_identity.to_dict() != second_identity.to_dict()
+    assert first_identity.execution_diagnostics_dict() != second_identity.execution_diagnostics_dict()
+
+
+def test_stable_identity_fingerprint_changes_with_library_or_data_bytes(fake_runtime, tmp_path: Path) -> None:
+    same = _identity_at(
+        *_engine_inputs(tmp_path / "same", library=b"library", dictionary=b"dictionary")
+    )
+    changed_library = _identity_at(
+        *_engine_inputs(
+            tmp_path / "changed-library", library=b"changed library", dictionary=b"dictionary"
+        )
+    )
+    changed_data = _identity_at(
+        *_engine_inputs(
+            tmp_path / "changed-data", library=b"library", dictionary=b"changed dictionary"
+        )
+    )
+
+    assert same.stable_fingerprint != changed_library.stable_fingerprint
+    assert same.stable_fingerprint != changed_data.stable_fingerprint
+    assert same.library_sha256 != changed_library.library_sha256
+    assert same.data_sha256 != changed_data.data_sha256
+
+
+def test_observed_golden_corpus_hash_for_bound_runtime() -> None:
+    fixture_path = Path(__file__).parent / "data" / "espeak-observed-golden.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    try:
+        backend = espeak.EspeakBackend()
+    except RuntimeError as error:
+        pytest.skip(str(error))
+    with backend:
+        if backend.identity.stable_dict() != fixture["stable_identity"]:
+            pytest.skip("runtime identity differs from the noncanonical observed golden")
+        backend.set_voice(fixture["voice"])
+        corpus = {
+            word: {
+                "ipa": backend.phonemize_ipa(word),
+                "ipa3": backend.phonemize_ipa3(word),
+            }
+            for word in fixture["entries"]
+        }
+    assert corpus == fixture["entries"]
+    payload = json.dumps(corpus, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    assert sha256(payload.encode("utf-8")).hexdigest() == fixture["canonical_json_sha256"]
+
+
 def test_backend_uses_native_runtime_and_reports_identity(fake_runtime) -> None:
     _runtime, runtimes, library_path, data_path = fake_runtime
     library_hash = sha256(library_path.read_bytes()).hexdigest()
@@ -103,6 +180,12 @@ def test_backend_uses_native_runtime_and_reports_identity(fake_runtime) -> None:
         assert backend.identity.native_mode is True
         assert backend.identity.phoneme_output_api == "native-trace"
         assert backend.identity.to_dict()["loader_package_version"] == "0.2.4"
+        legacy_identity = backend.identity.to_dict()
+        assert "library_path" in legacy_identity and "stable_identity" not in legacy_identity
+        assert backend.identity.stable_dict()["library_sha256"] == library_hash
+        assert backend.identity.execution_diagnostics_dict()["library_path"] == str(
+            library_path.resolve()
+        )
 
     runtime = runtimes[0]
     assert runtime.mode == "native"
