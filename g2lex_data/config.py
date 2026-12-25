@@ -309,7 +309,14 @@ def _derived_espeak_assets(
 
 
 def load_config(path: Path = CONFIG_PATH) -> RepositoryConfig:
-    raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError as error:
+        raise FileNotFoundError(
+            f"datasets.toml not found at {path}; producer commands require a g2lex-data "
+            "source checkout. Installed wheels do not include production configuration or source data."
+        ) from error
+    raw = tomllib.loads(text)
     if raw.get("schema_version") != 1:
         raise ValueError("datasets.toml schema_version must be 1")
     contract_version = raw.get("contract_version", 1)

@@ -2,24 +2,58 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
+import sys
 from pathlib import Path
 
 import g2lex
+import pytest
 
+import g2lex_data.build as build_module
+import g2lex_data.catalog as catalog_module
+import g2lex_data.common as common_module
+import g2lex_data.release as release_module
+import g2lex_data.validate as validate_module
 from g2lex_data import __version__
 from g2lex_data.build import build_one
 from g2lex_data.catalog import build_catalog
-from g2lex_data.common import ASSET_DIR, CATALOG_PATH
-from g2lex_data.config import ROOT, load_config
+from g2lex_data.common import ASSET_DIR
+from g2lex_data.config import load_config
 from g2lex_data.release import prepare_release
 from g2lex_data.validate import validate_all, validate_one
 
 
-def setup_function() -> None:
-    shutil.rmtree(ROOT / "build", ignore_errors=True)
-    shutil.rmtree(ROOT / "dist", ignore_errors=True)
-    CATALOG_PATH.unlink(missing_ok=True)
+@pytest.fixture(autouse=True)
+def isolate_output_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    build_dir = tmp_path / "build"
+    paths = {
+        "BUILD_DIR": build_dir,
+        "ASSET_DIR": build_dir / "assets",
+        "MANIFEST_DIR": build_dir / "manifests",
+        "REPORT_DIR": build_dir / "reports",
+        "CATALOG_PATH": tmp_path / "catalog.json",
+        "DIST_DIR": tmp_path / "dist",
+    }
+    for module in (common_module, build_module, catalog_module, release_module, validate_module):
+        for name, value in paths.items():
+            if hasattr(module, name):
+                monkeypatch.setattr(module, name, value)
+    build_catalog_original = build_catalog
+    validate_catalog_original = validate_module.validate_catalog
+
+    def build_catalog_to_temp(*args, **kwargs):
+        kwargs.setdefault("output", paths["CATALOG_PATH"])
+        return build_catalog_original(*args, **kwargs)
+
+    def validate_catalog_in_temp(path=None, *, ids=None):
+        catalog_path = paths["CATALOG_PATH"] if path is None else path
+        return validate_catalog_original(catalog_path, ids=ids)
+
+    monkeypatch.setattr(catalog_module, "build_catalog", build_catalog_to_temp)
+    monkeypatch.setattr(release_module, "build_catalog", build_catalog_to_temp)
+    monkeypatch.setattr(validate_module, "validate_catalog", validate_catalog_in_temp)
+    test_module = sys.modules[__name__]
+    monkeypatch.setattr(test_module, "ASSET_DIR", paths["ASSET_DIR"])
+    monkeypatch.setattr(test_module, "build_catalog", build_catalog_to_temp)
 
 
 def test_dynamic_version_is_exposed() -> None:

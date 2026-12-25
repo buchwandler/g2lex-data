@@ -61,6 +61,9 @@ pytest
 ruff check .
 ```
 
+
+
+Python 3.10 and 3.13 are tested. A wheel provides the importable CLI, but does not include `datasets.toml`, source inventories, or production build outputs. Commands that load the repository registry or source/build files (`build`, `build-candidate`, `build-espeak`, `build-static`, `sources`, `download-source`, `validate`, `catalog`, and `release`) require a source checkout. Their default root is the parent of the installed `g2lex_data` package, so run them from a checkout with the project installed there; changing the current directory does not relocate the root. `g2lex-data --help` and `--version` do not require a checkout. For a controlled coverage check, use `g2lex-data espeak-coverage --config /path/to/datasets.toml`; the default coverage config is the checkout's `datasets.toml`. `python scripts/check_espeak_coverage.py` remains a compatibility entry point.
 ### eSpeak runtime and KittenTTS 2 pilot
 
 The optional `espeak` and `expansion` extras pin `espeakng-runtime[bundled]==0.1.6` and `espeakng-loader==0.2.4`. `EspeakBackend` requests native mode, records the selected library, data, package versions, platform, and output capabilities, and never falls back to the eSpeak CLI.

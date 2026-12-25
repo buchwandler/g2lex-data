@@ -8,6 +8,7 @@ from . import __version__
 from .build import build, build_espeak_pairs, build_noncanonical_candidate, build_static
 from .catalog import build_catalog
 from .download import download_source, source_statuses
+from .espeak_coverage import main as coverage_main
 from .parity import BASELINE_PATH, compare_baseline
 from .release import prepare_release
 from .validate import validate_all
@@ -38,6 +39,7 @@ def main(argv: list[str] | None = None) -> int:
 
     p_coverage = sub.add_parser("espeak-coverage")
     p_coverage.add_argument("--json", action="store_true")
+    p_coverage.add_argument("--config", type=Path)
 
     p_validate = sub.add_parser("validate")
     p_validate.add_argument("--catalog", action="store_true")
@@ -78,9 +80,11 @@ def main(argv: list[str] | None = None) -> int:
         for manifest in build_static(data_version=args.data_version):
             print(f"built {manifest['id']}")
     elif args.command == "espeak-coverage":
-        from scripts.check_espeak_coverage import main as coverage_main
 
-        return coverage_main(["--json"] if args.json else [])
+        coverage_args = ["--json"] if args.json else []
+        if args.config is not None:
+            coverage_args.extend(["--config", str(args.config)])
+        return coverage_main(coverage_args)
     elif args.command == "validate":
         validate_all(
             catalog=args.catalog,
