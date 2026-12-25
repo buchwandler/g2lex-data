@@ -16,6 +16,7 @@ class FakeBackend:
         library_sha256="a" * 64,
         data_path="/test/espeak-data",
         data_sha256="b" * 64,
+        to_dict=lambda: {"provider": "test"},
     )
 
     def __init__(self, values: dict[str, tuple[str, str]]) -> None:

@@ -5,7 +5,7 @@ import json
 import unicodedata
 from collections.abc import Callable, Iterable, Mapping
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import g2lex
 from lexhint import Lexicon
@@ -732,7 +732,12 @@ def transform_en_us_gold_expansion(
     temp_dir: Path,
     *,
     source_metadata: Mapping[str, object] | None = None,
+    runtime_policy: Literal["canonical", "candidate"] = "canonical",
 ) -> TransformResult:
+    if runtime_policy not in {"canonical", "candidate"}:
+        raise ValueError(f"unsupported eSpeak runtime policy: {runtime_policy}")
+    if runtime_policy == "candidate" and record.id != "en-us:gold-expanded":
+        raise ValueError("noncanonical eSpeak candidates are limited to en-us:gold-expanded")
     from ..lexhint_inventory import iter_inventory_dispositions, write_inventory_dispositions
     inputs = record.transform_inputs or {}
     raw_generation_exclusions = inputs.get("generation_review_exclusions", {})
@@ -805,6 +810,7 @@ def transform_en_us_gold_expansion(
             expected_version=str(inputs["espeak_expected_version"]),
             expected_library_sha256=str(inputs["espeak_library_sha256"]),
             expected_data_sha256=str(inputs["espeak_data_sha256"]),
+            noncanonical_candidate=runtime_policy == "candidate",
         )
         backend.set_voice(str(inputs["espeak_voice"]))
         expanded, final_rows = expand_inventory(
@@ -832,6 +838,7 @@ def transform_en_us_gold_expansion(
                 "source_revision": identity.git_revision,
                 "library_sha256": identity.library_sha256,
                 "data_sha256": identity.data_sha256,
+                "runtime_identity": identity.to_dict(),
             }
         else:
             generator_runtime = None
@@ -840,6 +847,7 @@ def transform_en_us_gold_expansion(
             backend.close()
 
     report = {
+        "runtime_policy": runtime_policy,
         "transform": TRANSFORM_VERSION,
         "source": resolved_source,
         "codec": codec_record,

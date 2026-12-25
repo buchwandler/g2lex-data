@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 from . import __version__
-from .build import build, build_espeak_pairs, build_static
+from .build import build, build_espeak_pairs, build_noncanonical_candidate, build_static
 from .catalog import build_catalog
 from .download import download_source, source_statuses
 from .parity import BASELINE_PATH, compare_baseline
@@ -23,6 +23,11 @@ def main(argv: list[str] | None = None) -> int:
     p_build = sub.add_parser("build")
     p_build.add_argument("--id", action="append", dest="ids")
     p_build.add_argument("--data-version", default="unreleased")
+
+    p_candidate = sub.add_parser("build-candidate")
+    p_candidate.add_argument("--id", required=True)
+    p_candidate.add_argument("--output-dir", type=Path, required=True)
+    p_candidate.add_argument("--data-version", default="noncanonical-runtime-candidate")
 
     p_build_espeak = sub.add_parser("build-espeak")
     p_build_espeak.add_argument("--locale", action="append", required=True, dest="locales")
@@ -61,6 +66,11 @@ def main(argv: list[str] | None = None) -> int:
         manifests = build(args.ids, data_version=args.data_version)
         for manifest in manifests:
             print(f"built {manifest['id']}")
+    elif args.command == "build-candidate":
+        manifest = build_noncanonical_candidate(
+            args.id, args.output_dir, data_version=args.data_version
+        )
+        print(f"built noncanonical candidate {manifest['id']} at {args.output_dir}")
     elif args.command == "build-espeak":
         for manifest in build_espeak_pairs(args.locales, data_version=args.data_version):
             print(f"built {manifest['id']}")

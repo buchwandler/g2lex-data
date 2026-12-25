@@ -40,7 +40,7 @@ Source provenance and redistribution status are documented in [DATA_SOURCES.md](
 ## Build and validate
 
 ```bash
-python -m pip install -e ".[dev,espeak,phonetic]"
+python -m pip install -e ".[dev,espeak,expansion,phonetic]"
 # Preferred English-Wiktionary sources
 for lang in ar az bg ca ceb cs de el en es fr ga he hi hu hy it ja ko la lt lv mr nl pl pt ro ru sv ta te tl tr uk ur vi zh; do
   lexhint dataset download "$lang" --variant dictionary --source-variant english
@@ -60,6 +60,37 @@ python -m g2lex_data parity --baseline-dir /path/to/kokorog2p
 pytest
 ruff check .
 ```
+
+### eSpeak runtime and KittenTTS 2 pilot
+
+The optional `espeak` and `expansion` extras pin `espeakng-runtime[bundled]==0.1.6` and `espeakng-loader==0.2.4`. `EspeakBackend` requests native mode, records the selected library, data, package versions, platform, and output capabilities, and never falls back to the eSpeak CLI.
+
+Explicit backend paths take precedence over the legacy `ESPEAK_NG_LIBRARY` and `ESPEAK_NG_DATA` variables. When those are unset, `espeakng-runtime` can use its `ESPEAKNG_RUNTIME_LIBRARY`, `ESPEAKNG_RUNTIME_DATA`, and discovery settings. The legacy variables remain supported for existing build scripts.
+
+The canonical `en-us:gold-expanded` transform still requires the pinned library hash `f2fa91c2b3c5d5e3d55e9f24b46abe4be21ca2bb4e6d3c3538622b797e7f0815` and data hash `9fc76c65d2fc8ffed4d288babaf4da0732417e9bf9d71e09bf9b2e38324d397c`. Engine version strings `1.52.0` and `1.52.0.1` are accepted as compatible representations, but matching version strings do not replace either checksum. The loader's bundled data must pass the same data hash check; otherwise configure a verified data directory explicitly.
+
+An isolated runtime experiment can be built with:
+
+```bash
+ESPEAK_NG_DATA=/path/to/verified/espeak-ng-data \
+  python -m g2lex_data build-candidate \
+  --id en-us:gold-expanded \
+  --output-dir build/candidates/runtime-check
+```
+
+This path permits a different library only for the noncanonical candidate, still checks the pinned data hash, records actual runtime provenance, and refuses to write into canonical build directories. Candidate output is not used by normal validation or release commands. Do not change the canonical checksum or treat a candidate as approved without complete dataset comparison and explicit approval.
+
+KittenTTS 2 generation does not use eSpeak for pronunciations. The Nushell preparation command first verifies the canonical source without loading the frontend or eSpeak. Only after source verification passes does it fetch and verify pinned KittenTTS assets and generate the pilot. Neither step installs or initializes eSpeak:
+
+```bash
+nu scripts/prepare_kitten2_pilot.nu
+# or
+python -m generators.kitten2.generate --verify-source-only
+python -m generators.kitten2.fetch_assets
+python -m generators.kitten2.generate
+```
+
+The registered source asset, manifest, and transform report must all verify before the pilot runs. If one is missing, restore the verified release asset and manifest plus the matching transform report from an authenticated CI build artifact, or run an explicit canonical source build with a runtime that passes the pinned identity checks.
 
 ### Sharded release builds
 

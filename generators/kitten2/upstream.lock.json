@@ -1,0 +1,191 @@
+{
+  "schema_version": 1,
+  "generator_schema_version": 1,
+  "source_dataset": {
+    "id": "en-us:gold-expanded",
+    "source_version": "2026.09.09",
+    "source_sha256": "a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3",
+    "source_size": 864923648
+  },
+  "reference_frontend": {
+    "repository": "https://github.com/KittenML/KittenTTS.git",
+    "commit": "7dbd28f8d5183a2c1657675977813c91fb6d2c0c",
+    "package": "kittenml",
+    "package_version": "0.9.9",
+    "entrypoint": "kittenml.kittentts2_tiny.frontend.Frontend",
+    "frontend_source_files": {
+      "kittenml/kittentts2_tiny/frontend/__init__.py": {
+        "size": 4004,
+        "sha256": "f66be24da91d086b1416a8aaf22b951890e96923f5872dee214d399c2770feeb"
+      },
+      "kittenml/kittentts2_tiny/frontend/english.py": {
+        "size": 9356,
+        "sha256": "21b481e667de7868efae3cb0de1aaed605e0db2d6894585f87c547bf1a7d5a18"
+      },
+      "kittenml/kittentts2_tiny/frontend/phonemize_v1.py": {
+        "size": 5623,
+        "sha256": "bff1195ef220ed6275bd9a3260ef784ec64c1ac60c3c56b213789a5ce822cd0c"
+      },
+      "kittenml/kittentts2_tiny/frontend/phonemize_v2.py": {
+        "size": 5038,
+        "sha256": "521d62b0a20280d112ace8a2a3b0a486a58202ca5d3c867f31b3be4da98c2133"
+      },
+      "kittenml/kittentts2_tiny/frontend/tts_norm.py": {
+        "size": 15208,
+        "sha256": "120cac0fb6a5f6696746b0993cdc0c8f82c597ab7380eee22814dca5b47b5bcf"
+      }
+    },
+    "requirements_input": "requirements.in",
+    "requirements_lock": "requirements.lock",
+    "requirements_lock_sha256": "88261a88530301fb4f3f03ad3a2571f6b7aa8516014d5def9b526f570a511929",
+    "python_version": "3.13"
+  },
+  "models": {
+    "pico": {
+      "repository": "KittenML/kitten-tts-2-pico",
+      "revision": "a5632deac7d92f6178db814d933eba746a97f2dc",
+      "phonemizer_version": "v1",
+      "vocab_entries": 119,
+      "vocab_mapping_sha256": "5455e72104de5e969892beb7b7cf1def44b386d77e357aea165da1f380038789",
+      "files": {
+        "README.md": {
+          "size": 3439,
+          "sha256": "ebb56326d2bfd9dd89b9cf7e11e966fc39b4714d5c3a716c7512cba29c788a56"
+        },
+        "config.json": {
+          "size": 20304,
+          "sha256": "1600abd72549d49eca909e12778e3562a7999f2aa90686072952f48a427a63b2"
+        },
+        "vocab.json": {
+          "size": 1313,
+          "sha256": "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046"
+        },
+        "g2p/cmu_misaki_us.json": {
+          "size": 3418388,
+          "sha256": "ae564e1a76df3501058a5ec99d135d016759c9475042fb6c3811374daee1ef04"
+        },
+        "g2p/g2p_bart_en_us/README.md": {
+          "size": 31,
+          "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+        },
+        "g2p/g2p_bart_en_us/config.json": {
+          "size": 1257,
+          "sha256": "8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4"
+        },
+        "g2p/g2p_bart_en_us/generation_config.json": {
+          "size": 191,
+          "sha256": "79a11240b01c6d34cab0b122b63a2b2dd5938c4d37d1530e14144d27e8ba6272"
+        },
+        "g2p/g2p_bart_en_us/model.safetensors": {
+          "size": 3011692,
+          "sha256": "dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5"
+        }
+      }
+    },
+    "nano": {
+      "repository": "KittenML/kitten-tts-2-nano",
+      "revision": "0843ae614780b04e4260c91b601e374c4b81250d",
+      "phonemizer_version": "v1",
+      "vocab_entries": 119,
+      "vocab_mapping_sha256": "5455e72104de5e969892beb7b7cf1def44b386d77e357aea165da1f380038789",
+      "files": {
+        "README.md": {
+          "size": 3714,
+          "sha256": "381c3c1a52b5737b8255620c90b515617fb9199736ba5226718522cd19fe8872"
+        },
+        "config.json": {
+          "size": 21108,
+          "sha256": "165db76ea801f743b41ab922bdb50d0fcd40ea2b03db1dd0c9c3ce240cf73db7"
+        },
+        "vocab.json": {
+          "size": 1313,
+          "sha256": "f96ba7baac25095152c28d9d23bca33685cd7411aad802f9fb1c9a3d2b06d046"
+        },
+        "g2p/cmu_misaki_us.json": {
+          "size": 3418388,
+          "sha256": "ae564e1a76df3501058a5ec99d135d016759c9475042fb6c3811374daee1ef04"
+        },
+        "g2p/g2p_bart_en_us/README.md": {
+          "size": 31,
+          "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+        },
+        "g2p/g2p_bart_en_us/config.json": {
+          "size": 1257,
+          "sha256": "8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4"
+        },
+        "g2p/g2p_bart_en_us/generation_config.json": {
+          "size": 191,
+          "sha256": "79a11240b01c6d34cab0b122b63a2b2dd5938c4d37d1530e14144d27e8ba6272"
+        },
+        "g2p/g2p_bart_en_us/model.safetensors": {
+          "size": 3011692,
+          "sha256": "dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5"
+        }
+      }
+    },
+    "mini": {
+      "repository": "KittenML/kitten-tts-2-mini",
+      "revision": "8e89ae2a718ee4bb893c67d67657e520e6112faf",
+      "phonemizer_version": "v2",
+      "vocab_entries": 120,
+      "vocab_mapping_sha256": "0b15c4a473868eb8ba16c2659c85babb26651e7a943c8bd757373be095bf4761",
+      "files": {
+        "README.md": {
+          "size": 7012,
+          "sha256": "eb07691a9fa4606f340853ea66858fea85d97226c65f5ce8008fedce30a7fd7f"
+        },
+        "config.json": {
+          "size": 18475,
+          "sha256": "fb960637bf495a6cd363044ca4fb5d358cb7eba7fb3eb233c1914455f64e72fa"
+        },
+        "vocab.json": {
+          "size": 1324,
+          "sha256": "b007200ac2a7973ac25c509f8346815076b9d9f33758cb0bfe4de99e2f58f851"
+        },
+        "g2p/cmu_misaki_us.json": {
+          "size": 3418388,
+          "sha256": "ae564e1a76df3501058a5ec99d135d016759c9475042fb6c3811374daee1ef04"
+        },
+        "g2p/g2p_bart_en_us/README.md": {
+          "size": 31,
+          "sha256": "4bcf87ecfbbb8e07a01b21415a970c8b53a5283bf6872b657040d3f45c9241f7"
+        },
+        "g2p/g2p_bart_en_us/config.json": {
+          "size": 1257,
+          "sha256": "8deb3537fb29c63cd9f20d75515ae06e4c92f1b6db0703a2d45bca95b33a53a4"
+        },
+        "g2p/g2p_bart_en_us/generation_config.json": {
+          "size": 191,
+          "sha256": "79a11240b01c6d34cab0b122b63a2b2dd5938c4d37d1530e14144d27e8ba6272"
+        },
+        "g2p/g2p_bart_en_us/model.safetensors": {
+          "size": 3011692,
+          "sha256": "dc4a02e62d4fcb4bb4097ecf00db89b8e1a12a549a52ab6adfbba220b80a55c5"
+        }
+      }
+    }
+  },
+  "license_review": {
+    "status": "review_required_before_publication",
+    "notices_file": "NOTICES.md",
+    "notices_sha256": "232bd8f72846a07f77ec164dc7168e2fa9804c388ad0a7fab21fd79312728dbe",
+    "upstream_license": {
+      "spdx": "Apache-2.0",
+      "url": "https://raw.githubusercontent.com/KittenML/KittenTTS/7dbd28f8d5183a2c1657675977813c91fb6d2c0c/LICENSE",
+      "size": 10394,
+      "sha256": "787aa312b93eee80b636f35652469df29efdb7582239d6a9c088467555a3c7fd"
+    },
+    "cmudict_notice": {
+      "repository": "https://github.com/cmusphinx/cmudict",
+      "commit": "74790861f652b15e4ac49015a90074ad62a27690",
+      "file": "LICENSE",
+      "size": 1754,
+      "sha256": "bd4ce8e44170a5f9f481310ca85c51de3c4f851a65e679b40e603b143bd3542a",
+      "preserve_on_distribution": true
+    },
+    "model_card_declaration": "The three pinned model cards declare Apache-2.0 for models, voice packs, and bundled G2P files.",
+    "additional_source": "The upstream English frontend identifies its bundled pronunciation lexicon as converted from CMUdict. Preserve the CMUdict copyright, conditions, and disclaimer notice separately.",
+    "generated_output_terms": "Not stated separately in the model cards; review required before distributing generated lexicons.",
+    "publication_authorized": false
+  }
+}

@@ -14,8 +14,12 @@ dependencies = ["g2lex>=0.1.9,<0.2", "lexhint==0.4.8", "pronresolve>=0.1.1,<0.2"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.16", "build>=1", "tomli>=2; python_version < '3.11'"]
-espeak = []
-expansion = ["kokorog2p==0.9.17"]
+espeak = ["espeakng-runtime[bundled]==0.1.6", "espeakng-loader==0.2.4"]
+expansion = [
+    "kokorog2p==0.9.17",
+    "espeakng-runtime[bundled]==0.1.6",
+    "espeakng-loader==0.2.4",
+]
 phonetic = ["phonodist>=0.1,<0.2"]
 
 [project.scripts]

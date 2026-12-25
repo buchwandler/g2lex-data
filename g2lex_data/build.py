@@ -16,7 +16,7 @@ from .capabilities import (
     NO_SENSE_LINKED_MAPPING,
     ResolutionCapability,
 )
-from .common import ASSET_DIR, MANIFEST_DIR, REPORT_DIR, sha256_file, write_json
+from .common import ASSET_DIR, BUILD_DIR, MANIFEST_DIR, REPORT_DIR, sha256_file, write_json
 from .config import AssetConfig, load_config
 from .espeak import EspeakBackend
 from .inventory import WordInventory, build_word_inventory
@@ -150,7 +150,9 @@ def _write_transform_sidecars(
     temp_dir: Path,
     *,
     data_version: str,
+    asset_dir: Path | None = None,
 ) -> dict[str, dict[str, object]]:
+    asset_dir = ASSET_DIR if asset_dir is None else asset_dir
     asset_sha256 = sha256_file(staged_asset_path)
     summary = result.metadata.get("summary", {})
     summary = summary if isinstance(summary, dict) else {}
@@ -201,7 +203,7 @@ def _write_transform_sidecars(
             asset_name=record.asset_name,
             asset_sha256=asset_sha256,
         )
-        destination = ASSET_DIR / sidecar.path.name
+        destination = asset_dir / sidecar.path.name
         os.replace(bound_path, destination)
         descriptors[sidecar.kind] = descriptor
     return descriptors
@@ -392,12 +394,19 @@ def _build_source_record(
     data_version: str,
     shared_rules: object | None = None,
     shared_equivalence_policy: object | None = None,
+    asset_dir: Path | None = None,
+    manifest_dir: Path | None = None,
+    report_dir: Path | None = None,
+    runtime_policy: str = "canonical",
 ) -> dict[str, object]:
     resolved_source = resolve_source(record)
+    asset_dir = ASSET_DIR if asset_dir is None else asset_dir
+    manifest_dir = MANIFEST_DIR if manifest_dir is None else manifest_dir
+    report_dir = REPORT_DIR if report_dir is None else report_dir
     source_info = validate_source(record, resolved_source=resolved_source)
-    ASSET_DIR.mkdir(parents=True, exist_ok=True)
-    MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
-    asset_path = ASSET_DIR / record.asset_name
+    asset_dir.mkdir(parents=True, exist_ok=True)
+    manifest_dir.mkdir(parents=True, exist_ok=True)
+    asset_path = asset_dir / record.asset_name
 
     resolver_index_payload: dict[str, object] | None = None
     resolver_index_path: Path | None = None
@@ -408,7 +417,7 @@ def _build_source_record(
     binding_capability_data: dict[str, object] | None = None
     sidecars_payload: dict[str, dict[str, object]] = {}
     with tempfile.TemporaryDirectory(
-        prefix=f".{record.slug}.transform.", dir=ASSET_DIR
+        prefix=f".{record.slug}.transform.", dir=asset_dir
     ) as temp_name:
         transform_result = apply(
             record,
@@ -416,6 +425,7 @@ def _build_source_record(
             Path(temp_name),
             source_metadata=resolved_source.metadata,
             shared_rules=shared_rules,
+            runtime_policy=runtime_policy,
         )
         resolution_capability = _pronunciation_resolution_capability(record, transform_result)
         if resolution_capability is not None:
@@ -452,7 +462,7 @@ def _build_source_record(
             ):
                 if descriptor.get(field) != actual:
                     raise ValueError(f"resolver index {field} mismatch for {record.id}")
-            resolver_index_path = ASSET_DIR / index_name
+            resolver_index_path = asset_dir / index_name
             resolver_index_payload = {
                 **descriptor,
                 "path": index_name,
@@ -481,7 +491,7 @@ def _build_source_record(
             if staged_index_path is not None:
                 rules_path = staged_index_path
             else:
-                rules_path = ASSET_DIR / index_name
+                rules_path = asset_dir / index_name
             from pronresolve import load_index
 
             disk_index = load_index(rules_path)
@@ -546,6 +556,11 @@ def _build_source_record(
             input_format=input_format,
             source_id=record.source_id,
             metadata={
+                **(
+                    {"artifact_class": "noncanonical-runtime-candidate"}
+                    if runtime_policy == "candidate"
+                    else {}
+                ),
                 "schema_version": 1,
                 "contract_version": 1,
                 "catalog_id": record.id,
@@ -610,6 +625,7 @@ def _build_source_record(
                 staged_asset_path,
                 Path(temp_name),
                 data_version=data_version,
+                asset_dir=asset_dir,
             )
 
         if staged_index_path is not None:
@@ -618,19 +634,19 @@ def _build_source_record(
                 staged_asset_path, asset_path, staged_index_path, resolver_index_path
             )
         else:
-            stale_index = ASSET_DIR / f"g2lex-{record.slug}.pronresolve.json"
+            stale_index = asset_dir / f"g2lex-{record.slug}.pronresolve.json"
             _publish_asset_without_resolver(staged_asset_path, asset_path, stale_index)
         if transform_result is not None and transform_result.report_path is not None:
-            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            report_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(
                 transform_result.report_path,
-                REPORT_DIR / f"{record.slug}.transform-report.json",
+                report_dir / f"{record.slug}.transform-report.json",
             )
         if binding_report_path is not None:
-            REPORT_DIR.mkdir(parents=True, exist_ok=True)
+            report_dir.mkdir(parents=True, exist_ok=True)
             shutil.copy2(
                 binding_report_path,
-                REPORT_DIR / f"{record.slug}.binding-report.json",
+                report_dir / f"{record.slug}.binding-report.json",
             )
     source_metadata = dict(resolved_source.metadata)
     source_payload: dict[str, object] = {
@@ -733,8 +749,45 @@ def _build_source_record(
             "generated_from_validated_output": True,
         },
     }
-    write_json(MANIFEST_DIR / record.manifest_name, manifest)
+    if runtime_policy == "candidate":
+        manifest["artifact_class"] = "noncanonical-runtime-candidate"
+        manifest["canonical_publication"] = False
+        manifest["candidate_for"] = record.id
+    write_json(manifest_dir / record.manifest_name, manifest)
     return manifest
+
+
+def build_noncanonical_candidate(
+    identifier: str,
+    output_root: Path,
+    *,
+    data_version: str = "noncanonical-runtime-candidate",
+) -> dict[str, object]:
+    if identifier != "en-us:gold-expanded":
+        raise ValueError("noncanonical eSpeak candidates are limited to en-us:gold-expanded")
+
+    root = output_root.expanduser().resolve()
+    canonical_paths = (ASSET_DIR.resolve(), MANIFEST_DIR.resolve(), REPORT_DIR.resolve())
+    if root == BUILD_DIR.resolve() or any(
+        root == path or root.is_relative_to(path) or path.is_relative_to(root)
+        for path in canonical_paths
+    ):
+        raise ValueError("candidate output must be isolated from canonical build directories")
+    if root.exists():
+        if not root.is_dir() or any(root.iterdir()):
+            raise FileExistsError(f"candidate output directory is not empty: {root}")
+    else:
+        root.mkdir(parents=True)
+
+    record = load_config().asset(identifier)
+    return _build_source_record(
+        record,
+        data_version=data_version,
+        asset_dir=root / "assets",
+        manifest_dir=root / "manifests",
+        report_dir=root / "reports",
+        runtime_policy="candidate",
+    )
 
 
 def _write_espeak_variant(

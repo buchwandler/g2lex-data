@@ -442,6 +442,7 @@ def apply(
     *,
     source_metadata: Mapping[str, object] | None = None,
     shared_rules: Any | None = None,
+    runtime_policy: str = "canonical",
 ) -> TransformResult | None:
     if record.transform is None:
         return None
@@ -459,7 +460,11 @@ def apply(
         )
     if record.transform == EN_US_GOLD_EXPANSION_TRANSFORM_VERSION:
         return transform_en_us_gold_expansion(
-            record, source, temp_dir, source_metadata=source_metadata
+            record,
+            source,
+            temp_dir,
+            source_metadata=source_metadata,
+            runtime_policy=runtime_policy,
         )
     if record.transform in {NORMAL_TRANSFORM_ID, PIPER_TRANSFORM_ID}:
         return _espeak(record, source, temp_dir, source_metadata=source_metadata)

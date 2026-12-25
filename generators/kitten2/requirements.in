@@ -1,0 +1,2 @@
+# Build-only reference frontend. This repository revision is also pinned in upstream.lock.json.
+kittenml @ git+https://github.com/KittenML/KittenTTS.git@7dbd28f8d5183a2c1657675977813c91fb6d2c0c
