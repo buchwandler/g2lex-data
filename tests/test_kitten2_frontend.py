@@ -13,12 +13,12 @@ def test_frontend_result_preserves_final_chunks_and_diagnostics() -> None:
         dropped=[],
     )
 
-    result = evaluate_frontend_result(
-        "word", ["ˈwɜːd"], report, {char: index for index, char in enumerate("ˈwɜːd")}
-    )
+    vocabulary = {char: index for index, char in enumerate("ˈwɜːd")}
+    result = evaluate_frontend_result("word", ["ˈwɜːd"], report, vocabulary)
 
     assert result["status"] == "accepted"
     assert result["phonemes"] == "ˈwɜːd"
+    assert result["token_ids"] == [vocabulary[char] for char in "ˈwɜːd"]
     assert result["chunks"] == ["ˈwɜːd"]
     assert result["fallback"] == [("word", "misaki", "bart")]
     json.dumps(result, ensure_ascii=False)

@@ -11,6 +11,7 @@ from g2lex_data.espeak import EspeakIdentity
 from g2lex_data.lexhint_inventory import iter_inventory_dispositions
 from g2lex_data.transforms.en_us_gold_expansion import (
     _generator_runtime_record,
+    _review_statuses,
     build_legacy_provenance,
     convert_ipa_to_kokoro,
     expand_inventory,
@@ -52,6 +53,40 @@ def test_generator_runtime_provenance_keeps_legacy_and_adds_stable_identity() ->
     assert runtime["stable_identity"] == identity.stable_dict()
     assert runtime["stable_identity_sha256"] == identity.stable_fingerprint
     assert runtime["execution_diagnostics"] == identity.execution_diagnostics_dict()
+
+
+def test_candidate_review_status_requires_new_candidate_reviews() -> None:
+    quality, license, configured = _review_statuses(
+        {
+            "quality_review_status": "quality_review_passed",
+            "license_review_status": "publication_review_approved",
+        },
+        "candidate",
+    )
+
+    assert quality == "candidate_quality_review_required"
+    assert license == "candidate_license_review_required_before_publication"
+    assert configured == {
+        "quality_status": "quality_review_passed",
+        "license_status": "publication_review_approved",
+    }
+
+
+def test_canonical_review_status_is_unchanged() -> None:
+    quality, license, configured = _review_statuses(
+        {
+            "quality_review_status": "quality_review_passed",
+            "license_review_status": "publication_review_approved",
+        },
+        "canonical",
+    )
+
+    assert quality == "quality_review_passed"
+    assert license == "publication_review_approved"
+    assert configured == {
+        "quality_status": "quality_review_passed",
+        "license_status": "publication_review_approved",
+    }
 
 
 def test_source_precedence_is_per_pos_and_preserves_distinct_selectors() -> None:

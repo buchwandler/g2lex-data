@@ -34,6 +34,33 @@ def _generator_runtime_record(identity: EspeakIdentity) -> dict[str, object]:
         "execution_diagnostics": identity.execution_diagnostics_dict(),
     }
 
+
+def _review_statuses(
+    inputs: Mapping[str, object],
+    runtime_policy: Literal["canonical", "candidate"],
+) -> tuple[str, str, dict[str, str]]:
+    quality_status = inputs.get("quality_review_status", "sample_review_pending")
+    license_status = inputs.get(
+        "license_review_status", "upstream_review_required_before_publication"
+    )
+    if not isinstance(quality_status, str) or not quality_status.strip():
+        raise ValueError("quality_review_status must be a non-empty string")
+    if not isinstance(license_status, str) or not license_status.strip():
+        raise ValueError("license_review_status must be a non-empty string")
+
+    configured = {
+        "quality_status": quality_status.strip(),
+        "license_status": license_status.strip(),
+    }
+    if runtime_policy == "candidate":
+        return (
+            "candidate_quality_review_required",
+            "candidate_license_review_required_before_publication",
+            configured,
+        )
+    return configured["quality_status"], configured["license_status"], configured
+
+
 def convert_ipa_to_kokoro(ipa: str) -> str:
     """Convert supported US English IPA without accepting known lossy codec rewrites."""
     from kokorog2p.en.phoneme_codec import ipa_to_kokoro
@@ -765,16 +792,9 @@ def transform_en_us_gold_expansion(
         normalize_key(key): reason.strip() for key, reason in raw_generation_exclusions.items()
     }
     resolved_source = _pinned_source_metadata(source, inputs, source_metadata)
-    quality_status = inputs.get("quality_review_status", "sample_review_pending")
-    license_status = inputs.get(
-        "license_review_status", "upstream_review_required_before_publication"
+    quality_status, license_status, configured_review_status = _review_statuses(
+        inputs, runtime_policy
     )
-    if not isinstance(quality_status, str) or not quality_status.strip():
-        raise ValueError("quality_review_status must be a non-empty string")
-    if not isinstance(license_status, str) or not license_status.strip():
-        raise ValueError("license_review_status must be a non-empty string")
-    quality_status = quality_status.strip()
-    license_status = license_status.strip()
     codec_version = _required_text(inputs, "kokorog2p_version")
     if importlib.metadata.version("kokorog2p") != codec_version:
         raise ValueError("installed KokoroG2P codec version differs from pinned transform inputs")
@@ -875,6 +895,15 @@ def transform_en_us_gold_expansion(
             "binding_status": "unbound_transform_stream; build binds the packed asset hash",
         },
     }
+    if runtime_policy == "candidate":
+        report.update(
+            {
+                "artifact_class": "noncanonical-runtime-candidate",
+                "candidate_for": record.id,
+                "publication_authorized": False,
+                "configured_review_status": configured_review_status,
+            }
+        )
     summary_path = temp_dir / f"{record.slug}.transform-report.json"
     summary_path.write_text(json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n")
     return TransformResult(

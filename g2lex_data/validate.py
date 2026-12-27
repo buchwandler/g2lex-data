@@ -14,6 +14,7 @@ from .common import (
     MANIFEST_DIR,
     REPORT_DIR,
     read_json,
+    require_canonical_manifest,
     sha256_file,
 )
 from .config import AssetConfig, load_config
@@ -711,6 +712,7 @@ def validate_prebuilt_set(*, ids: list[str] | None = None, data_version: str) ->
                 f"prebuilt release is incomplete: missing manifest: {record.manifest_name}"
             )
         manifest = read_json(manifest_path)
+        require_canonical_manifest(manifest, record.id, "prebuilt validation")
         if manifest.get("id") != record.id:
             raise ValueError(f"manifest id mismatch for {record.id}")
         if manifest.get("data_version") != data_version:

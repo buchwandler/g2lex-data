@@ -12,6 +12,7 @@ from .common import (
     MANIFEST_DIR,
     REPORT_DIR,
     read_json,
+    require_canonical_manifest,
     sha256_file,
     write_json,
 )
@@ -36,6 +37,14 @@ def _require_publication_review(records: tuple[AssetConfig, ...]) -> None:
                 f"quality={transform.get('quality_status')}, license={transform.get('license_status')}"
             )
 
+
+
+
+def _require_canonical_manifests(records: tuple[AssetConfig, ...]) -> None:
+    for record in records:
+        manifest_path = MANIFEST_DIR / record.manifest_name
+        if manifest_path.is_file():
+            require_canonical_manifest(read_json(manifest_path), record.id, "release")
 
 def _release_notice_files(record: AssetConfig) -> tuple[Path, ...]:
     if record.id != "en-us:gold-expanded":
@@ -63,6 +72,7 @@ def prepare_release(
     release_dir = DIST_DIR / tag
     if release_dir.exists():
         raise FileExistsError(f"immutable release already exists: {release_dir}")
+    _require_canonical_manifests(records)
 
     if from_build:
         validate_prebuilt_set(ids=ids, data_version=version)
@@ -70,6 +80,7 @@ def prepare_release(
     else:
         build(ids, data_version=version)
 
+    _require_canonical_manifests(records)
     build_catalog(version, ids=ids)
     validate_all(
         catalog=True,

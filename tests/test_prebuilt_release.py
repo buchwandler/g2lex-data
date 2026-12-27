@@ -264,3 +264,44 @@ def test_expanded_release_stages_notices_and_rejects_pending_review(
         assert (release_dir / name).read_text(encoding="utf-8") == content
     release = json.loads((release_dir / "release.json").read_text(encoding="utf-8"))
     assert {item["name"] for item in release["files"]} >= set(files)
+
+
+
+def _mark_manifest_as_noncanonical_candidate(record) -> None:
+    manifest_path = common_module.MANIFEST_DIR / record.manifest_name
+    manifest = common_module.read_json(manifest_path)
+    manifest.update(
+        {
+            "artifact_class": "noncanonical-runtime-candidate",
+            "canonical_publication": False,
+            "publication_authorized": False,
+        }
+    )
+    common_module.write_json(manifest_path, manifest)
+
+
+def test_catalog_rejects_candidate_manifest_before_writing_catalog() -> None:
+    record = _demo_records()[0]
+    build_one(record, data_version="2026.11.test")
+    _mark_manifest_as_noncanonical_candidate(record)
+
+    with pytest.raises(ValueError, match="catalog refuses noncanonical candidate artifact"):
+        build_catalog("2026.11.test", ids=[record.id])
+
+    assert not common_module.CATALOG_PATH.exists()
+
+
+def test_release_rejects_candidate_manifest_before_build_or_catalog(monkeypatch) -> None:
+    record = _demo_records()[0]
+    build_one(record, data_version="2026.11.test")
+    _mark_manifest_as_noncanonical_candidate(record)
+    monkeypatch.setattr(
+        release_module,
+        "build",
+        lambda *_args, **_kwargs: pytest.fail("release attempted to rebuild a candidate manifest"),
+    )
+
+    with pytest.raises(ValueError, match="release refuses noncanonical candidate artifact"):
+        prepare_release("2026.11.test", ids=[record.id])
+
+    assert not common_module.CATALOG_PATH.exists()

@@ -178,7 +178,11 @@ class EspeakBackend:
                     "eSpeak-NG library SHA-256 mismatch: "
                     f"expected {expected_library_sha256}, got {actual_library_sha256}"
                 )
-            if expected_data_sha256 is not None and actual_data_sha256 != expected_data_sha256:
+            if (
+                expected_data_sha256 is not None
+                and actual_data_sha256 != expected_data_sha256
+                and not noncanonical_candidate
+            ):
                 raise RuntimeError(
                     "eSpeak-NG data SHA-256 mismatch: "
                     f"expected {expected_data_sha256}, got {actual_data_sha256}"

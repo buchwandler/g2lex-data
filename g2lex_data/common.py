@@ -37,3 +37,15 @@ def read_json(path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise TypeError(f"expected JSON object in {path}")
     return value
+
+
+
+def require_canonical_manifest(
+    manifest: dict[str, Any], artifact_id: str, consumer: str
+) -> None:
+    if (
+        manifest.get("artifact_class") == "noncanonical-runtime-candidate"
+        or manifest.get("canonical_publication") is False
+        or manifest.get("publication_authorized") is False
+    ):
+        raise ValueError(f"{consumer} refuses noncanonical candidate artifact for {artifact_id}")

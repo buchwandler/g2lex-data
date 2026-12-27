@@ -9,6 +9,7 @@ from .common import (
     MANIFEST_DIR,
     REPORT_DIR,
     read_json,
+    require_canonical_manifest,
     sha256_file,
     write_json,
 )
@@ -164,7 +165,8 @@ def build_catalog(
         manifest_path = MANIFEST_DIR / record.manifest_name
         if not manifest_path.is_file():
             raise FileNotFoundError(f"manifest missing for {record.id}; build assets first")
-        manifest = __import__("json").loads(manifest_path.read_text(encoding="utf-8"))
+        manifest = read_json(manifest_path)
+        require_canonical_manifest(manifest, record.id, "catalog")
         if manifest.get("id") != record.id:
             raise ValueError(f"manifest id mismatch for {record.id}")
         if manifest.get("data_version") != version:

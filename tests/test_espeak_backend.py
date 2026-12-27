@@ -227,28 +227,26 @@ def test_backend_enforces_library_and_data_hashes(fake_runtime) -> None:
     assert _data_hash(data_path) != "0" * 64
 
 
-def test_noncanonical_candidate_records_unpinned_library(fake_runtime) -> None:
+def test_noncanonical_candidate_records_actual_library_and_data_hashes(fake_runtime) -> None:
     _runtime, _runtimes, library_path, data_path = fake_runtime
-    backend = espeak.EspeakBackend(
+    library_hash = sha256(library_path.read_bytes()).hexdigest()
+    data_hash = _data_hash(data_path)
+
+    with espeak.EspeakBackend(
         git_revision="724808c",
         expected_version="1.52.0.1",
         expected_library_sha256="0" * 64,
-        expected_data_sha256=_data_hash(data_path),
+        expected_data_sha256="0" * 64,
         noncanonical_candidate=True,
-    )
-    assert backend.identity.library_sha256 == sha256(library_path.read_bytes()).hexdigest()
-    assert backend.identity.expected_library_sha256 == "0" * 64
-    assert backend.identity.git_revision is None
-    backend.close()
-
-
-def test_noncanonical_candidate_still_requires_pinned_data(fake_runtime) -> None:
-    with pytest.raises(RuntimeError, match="data SHA-256 mismatch"):
-        espeak.EspeakBackend(
-            expected_library_sha256="0" * 64,
-            expected_data_sha256="0" * 64,
-            noncanonical_candidate=True,
-        )
+    ) as backend:
+        identity = backend.identity
+        assert identity.library_sha256 == library_hash
+        assert identity.data_sha256 == data_hash
+        assert identity.expected_library_sha256 == "0" * 64
+        assert identity.expected_data_sha256 == "0" * 64
+        assert identity.git_revision is None
+        assert identity.stable_dict()["library_sha256"] == library_hash
+        assert identity.stable_dict()["data_sha256"] == data_hash
 
 
 def test_explicit_paths_override_legacy_configuration(fake_runtime, monkeypatch) -> None:

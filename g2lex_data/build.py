@@ -757,6 +757,7 @@ def _build_source_record(
         manifest["artifact_class"] = "noncanonical-runtime-candidate"
         manifest["canonical_publication"] = False
         manifest["candidate_for"] = record.id
+        manifest["publication_authorized"] = False
     write_json(manifest_dir / record.manifest_name, manifest)
     return manifest
 

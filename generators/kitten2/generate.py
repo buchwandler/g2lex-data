@@ -13,7 +13,14 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from g2lex_data.common import sha256_file
+from g2lex_data.common import (
+    ASSET_DIR,
+    CATALOG_PATH,
+    DIST_DIR,
+    MANIFEST_DIR,
+    REPORT_DIR,
+    sha256_file,
+)
 
 from .cache import GenerationCache, cache_key
 from .fetch_assets import load_lock, verify_assets
@@ -25,6 +32,31 @@ LOCK_PATH = Path(__file__).with_name("upstream.lock.json")
 DEFAULT_ASSETS_DIR = Path("build/kitten2/assets")
 DEFAULT_CACHE_PATH = Path("build/kitten2/generation-cache.sqlite3")
 DEFAULT_OUTPUT_DIR = Path("build/kitten2/pilot")
+
+
+
+def _validate_candidate_output_dir(output_dir: Path, candidate_root: Path) -> Path:
+    resolved_output = output_dir.resolve()
+    protected_roots = (
+        ASSET_DIR,
+        MANIFEST_DIR,
+        REPORT_DIR,
+        DIST_DIR,
+        CATALOG_PATH.parent,
+        DEFAULT_OUTPUT_DIR,
+    )
+    for root in protected_roots:
+        if resolved_output.is_relative_to(root.resolve()):
+            raise ValueError(f"candidate pilot output is not isolated from canonical path: {root}")
+
+    resolved_candidate = candidate_root.resolve()
+    if resolved_output.is_relative_to(resolved_candidate) or resolved_candidate.is_relative_to(
+        resolved_output
+    ):
+        raise ValueError("candidate pilot output must be separate from the candidate root")
+    if resolved_output.exists():
+        raise FileExistsError(f"candidate pilot output directory already exists: {resolved_output}")
+    return resolved_output
 
 
 def _atomic_write(path: Path, content: str) -> None:
@@ -52,6 +84,7 @@ def _frontend_error(input_text: str, error: Exception) -> dict[str, object]:
         "reasons": ["frontend_error"],
         "phonemes": None,
         "chunks": [],
+        "token_ids": None,
         "fallback": [],
         "skipped": [],
         "dropped": [],
@@ -237,10 +270,15 @@ def run_pilot(
     output_dir: Path,
     pilot_size: int,
     lock_path: Path = LOCK_PATH,
+    candidate_root: Path | None = None,
 ) -> tuple[dict[str, object], dict[str, object]]:
     lock = load_lock(lock_path)
+    if candidate_root is not None:
+        output_dir = _validate_candidate_output_dir(output_dir, candidate_root)
     source_started = time.perf_counter()
-    source_metadata, scan = load_source_inventory(pilot_size=pilot_size, lock_path=lock_path)
+    source_metadata, scan = load_source_inventory(
+        pilot_size=pilot_size, lock_path=lock_path, candidate_root=candidate_root
+    )
     source_scan_seconds = time.perf_counter() - source_started
     for profile in profiles:
         verify_assets(lock, assets_dir, profile.model_keys)
@@ -292,6 +330,7 @@ def run_pilot(
             "generator_schema_version": lock["generator_schema_version"],
         },
         "source": source_metadata,
+        "source_artifact_class": source_metadata.get("artifact_class", "canonical"),
         "source_inventory": scan.summary,
         "profiles": profile_summaries,
         "v1_v2_comparison": _compare_profiles(records_by_profile),
@@ -304,6 +343,8 @@ def run_pilot(
         "dependency_versions": _dependency_versions(),
         "python_version": platform.python_version(),
         "platform": platform.platform(),
+        "source": source_metadata,
+        "source_artifact_class": source_metadata.get("artifact_class", "canonical"),
         "device": "cpu",
         "cache_backend": "sqlite",
     }
@@ -322,6 +363,11 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Generate a deterministic KittenTTS 2 pilot only.")
     parser.add_argument("--lock", type=Path, default=LOCK_PATH)
     parser.add_argument("--assets-dir", type=Path, default=DEFAULT_ASSETS_DIR)
+    parser.add_argument(
+        "--candidate-root",
+        type=Path,
+        help="explicitly use a verified local noncanonical candidate root",
+    )
     parser.add_argument("--cache", type=Path, default=DEFAULT_CACHE_PATH)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     parser.add_argument("--pilot-size", type=int, default=1000)
@@ -329,7 +375,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--verify-source-only",
         action="store_true",
-        help="verify the canonical source and inventory without loading the KittenTTS frontend",
+        help="verify the selected canonical or explicitly selected candidate source without loading KittenTTS",
     )
     return parser.parse_args()
 
@@ -338,7 +384,9 @@ def main() -> int:
     args = parse_args()
     try:
         if args.verify_source_only:
-            source_metadata, scan = load_source_inventory(pilot_size=0, lock_path=args.lock)
+            source_metadata, scan = load_source_inventory(
+                pilot_size=0, lock_path=args.lock, candidate_root=args.candidate_root
+            )
             print(
                 json.dumps(
                     {"verified": True, "source": source_metadata, "inventory": scan.summary},
@@ -360,6 +408,7 @@ def main() -> int:
             output_dir=args.output_dir,
             pilot_size=args.pilot_size,
             lock_path=args.lock,
+            candidate_root=args.candidate_root,
         )
     except (OSError, ValueError, RuntimeError, ImportError, sqlite3.Error, KeyError) as error:
         print(f"kitten2 pilot: {error}", file=sys.stderr)

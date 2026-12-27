@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.metadata
+import importlib.util
 import json
 import os
 import sys
@@ -103,6 +105,58 @@ def verify_assets(lock: dict, root: Path, models: tuple[str, ...]) -> None:
         raise AssetError("Pico and Nano v1 vocabulary mappings differ")
 
 
+def verify_frontend_source(lock: dict) -> dict[str, object]:
+    frontend = lock["reference_frontend"]
+    package = frontend["package"]
+    expected_version = frontend["package_version"]
+    expected_python = frontend["python_version"]
+    python_version = f"{sys.version_info.major}.{sys.version_info.minor}"
+    if python_version != expected_python:
+        raise AssetError(f"frontend requires Python {expected_python}, got {python_version}")
+
+    try:
+        actual_version = importlib.metadata.version(package)
+        spec = importlib.util.find_spec(package)
+    except (importlib.metadata.PackageNotFoundError, ImportError, ValueError) as error:
+        raise AssetError(f"installed frontend package is unavailable: {package}") from error
+    if actual_version != expected_version:
+        raise AssetError(
+            f"frontend package version mismatch: expected {expected_version}, got {actual_version}"
+        )
+    if spec is None or spec.submodule_search_locations is None:
+        raise AssetError(f"installed frontend package has no source directory: {package}")
+
+    source_files = frontend.get("frontend_source_files")
+    if not isinstance(source_files, dict) or not source_files:
+        raise AssetError("upstream lock has no frontend source file inventory")
+    package_root = Path(next(iter(spec.submodule_search_locations))).resolve()
+    package_parent = package_root.parent
+    verified_files = {}
+    for relative_path, expected in source_files.items():
+        relative = PurePosixPath(relative_path)
+        if (
+            relative.is_absolute()
+            or not relative.parts
+            or ".." in relative.parts
+            or relative.parts[0] != package
+        ):
+            raise AssetError(f"unsafe frontend source path: {relative_path!r}")
+        path = package_parent.joinpath(*relative.parts)
+        size, digest = file_digest(path)
+        if size != expected["size"] or digest != expected["sha256"]:
+            raise AssetError(
+                f"frontend source integrity mismatch: {path} (size={size}, sha256={digest})"
+            )
+        verified_files[relative_path] = {"size": size, "sha256": digest}
+
+    return {
+        "package": package,
+        "version": actual_version,
+        "python_version": python_version,
+        "source_files": verified_files,
+    }
+
+
 def fetch_file(url: str, destination: Path, expected: dict) -> None:
     destination.parent.mkdir(parents=True, exist_ok=True)
     temp_path = None
@@ -169,6 +223,11 @@ def main() -> int:
     models = tuple(args.model or MODELS)
     try:
         lock = load_lock(args.lock)
+        frontend = verify_frontend_source(lock)
+        print(
+            f"verified frontend {frontend['package']} {frontend['version']} "
+            f"and {len(frontend['source_files'])} locked source file(s)"
+        )
         if args.offline:
             verify_assets(lock, args.assets_dir, models)
             print(f"verified {len(models)} model asset set(s) offline")

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .fetch_assets import load_lock, verify_assets
+from .fetch_assets import load_lock, verify_assets, verify_frontend_source
 from .profiles import Profile, get_profile
 
 
@@ -34,6 +34,9 @@ def evaluate_frontend_result(
         "reason": reasons[0] if reasons else None,
         "reasons": reasons,
         "phonemes": chunks[0] if len(chunks) == 1 and not reasons else None,
+        "token_ids": (
+            [vocabulary[char] for char in chunks[0]] if len(chunks) == 1 and not reasons else None
+        ),
         "chunks": chunks,
         "fallback": fallback,
         "skipped": skipped,
@@ -53,6 +56,7 @@ class NativeFrontend:
         self.assets_dir = Path(assets_dir)
         self.lock_path = lock_path or Path(__file__).with_name("upstream.lock.json")
         self.lock = load_lock(self.lock_path)
+        verify_frontend_source(self.lock)
         verify_assets(self.lock, self.assets_dir, self.profile.model_keys)
 
         for model_key in self.profile.model_keys:
