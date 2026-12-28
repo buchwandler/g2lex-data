@@ -68,3 +68,7 @@ def test_cache_commits_canonical_payload_and_rejects_conflicts(tmp_path) -> None
 
     with pytest.raises(ValueError, match="collision"):
         cache.get("key", "Word")
+    cache.close()
+    reopened = GenerationCache(tmp_path / "generation.sqlite3")
+    assert reopened.get("key", "word") == payload
+    reopened.close()

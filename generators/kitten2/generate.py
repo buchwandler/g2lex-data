@@ -320,6 +320,7 @@ def run_pilot(
         )
         _atomic_write(output_dir / f"pilot-{profile.name}.jsonl", payload)
 
+    cache.close()
     report = {
         "schema_version": 1,
         "upstream": {
