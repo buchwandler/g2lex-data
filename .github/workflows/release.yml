@@ -6,6 +6,20 @@ on:
       data_version:
         description: Immutable data version, for example 2026.09.02
         required: true
+      previous_release_tag:
+        description: Immutable release tag to compare against
+        type: string
+        required: true
+        default: data-2026.12.24
+      consumer_ref:
+        description: KokoroG2P commit or branch containing contract-v2 runtime support
+        type: string
+        required: true
+      publish:
+        description: Publish only after every exact-artifact review gate is approved
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -34,6 +48,11 @@ jobs:
       - run: ruff check .
       - run: pytest
 
+      - name: Verify release approval and candidate gates
+        run: >-
+          python -m pytest -q
+          tests/test_release_approval_gates.py
+          tests/test_prebuilt_release.py
   static:
     needs: tests
     runs-on: ubuntu-latest
@@ -175,34 +194,103 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic]"
+      - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
         working-directory: g2lex-data
       - uses: actions/download-artifact@v4
         with:
           pattern: build-*
           path: g2lex-data/build
           merge-multiple: true
-      - name: Assemble release without rebuilding
+      - name: Validate complete prebuilt candidate without publishing
         working-directory: g2lex-data
-        run: g2lex-data release --data-version "${{ inputs.data_version }}" --from-build
-      - name: Create immutable GitHub release
+        run: g2lex-data validate --from-build
+      - name: Require every expected shard at the requested version
+        working-directory: g2lex-data
+        env:
+          DATA_VERSION: ${{ inputs.data_version }}
+        run: >-
+          python -c
+          'import os; from g2lex_data.validate import validate_prebuilt_set;
+          validate_prebuilt_set(data_version=os.environ["DATA_VERSION"])'
+      - uses: actions/checkout@v4
+        with:
+          repository: buchwandler/kokorog2p
+          ref: ${{ inputs.consumer_ref }}
+          path: kokorog2p
+      - name: Fetch immutable public predecessor
         working-directory: g2lex-data
         env:
           GH_TOKEN: ${{ github.token }}
+          PREVIOUS_RELEASE_TAG: ${{ inputs.previous_release_tag }}
         run: |
-          version="${{ inputs.data_version }}"
-          case "$version" in
-            data-*) tag="$version" ;;
-            *) tag="data-$version" ;;
+          gh release download "$PREVIOUS_RELEASE_TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern g2lex-en-us-gold-expanded.g2lex \
+            --dir build/previous
+          version="${PREVIOUS_RELEASE_TAG#data-}"
+          mv build/previous/g2lex-en-us-gold-expanded.g2lex \
+            "build/previous/g2lex-en-us-gold-expanded-${version}.g2lex"
+          echo "PREVIOUS_VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Audit exact candidate and prepare review packet
+        working-directory: g2lex-data
+        run: >-
+          python -m g2lex_data.gold_expanded_audit
+          --baseline build/assets/g2lex-en-us-gold.g2lex
+          --previous "build/previous/g2lex-en-us-gold-expanded-${PREVIOUS_VERSION}.g2lex"
+          --candidate build/assets/g2lex-en-us-gold-expanded.g2lex
+          --transform-report build/reports/en-us-gold-expanded.transform-report.json
+          --sidecar build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
+          --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json
+          --consumer-root ../kokorog2p
+          --report build/reports/en-us-gold-expanded-v2-dataset-audit.json
+          --review-packet docs/en-us-gold-expansion/quality-sample-v2.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: en-us-gold-expanded-v2-candidate-${{ inputs.data_version }}
+          path: |
+            g2lex-data/build/assets/g2lex-en-us-gold.g2lex
+            g2lex-data/build/assets/g2lex-en-us-gold-expanded.g2lex
+            g2lex-data/build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
+            g2lex-data/build/manifests/g2lex-en-us-gold-expanded.manifest.json
+            g2lex-data/build/reports/en-us-gold-expanded.transform-report.json
+            g2lex-data/build/reports/en-us-gold-expanded-v2-dataset-audit.json
+            g2lex-data/docs/en-us-gold-expansion/quality-sample-v2.json
+            g2lex-data/docs/en-us-gold-expansion/release-approvals-v2.json
+            g2lex-data/docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md
+            g2lex-data/docs/en-us-gold-expansion/licensing-attribution-review-v2.md
+            g2lex-data/docs/en-us-gold-expansion/layered-contract-v2.md
+            g2lex-data/docs/en-us-gold-expansion/migration-v2.md
+            g2lex-data/docs/en-us-gold-expansion/release-gates-v2.md
+            g2lex-data/docs/en-us-gold-expansion/quality-review-v2.md
+          if-no-files-found: error
+      - name: Assemble approved release without rebuilding
+        if: ${{ inputs.publish }}
+        working-directory: g2lex-data
+        env:
+          DATA_VERSION: ${{ inputs.data_version }}
+        run: g2lex-data release --data-version "$DATA_VERSION" --from-build
+      - name: Create immutable GitHub release
+        if: ${{ inputs.publish }}
+        working-directory: g2lex-data
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DATA_VERSION: ${{ inputs.data_version }}
+        run: |
+          case "$DATA_VERSION" in
+            data-*) tag="$DATA_VERSION" ;;
+            *) tag="data-$DATA_VERSION" ;;
           esac
           gh release create "$tag" dist/"$tag"/* \
             --title "$tag" \
-            --notes "Paired LexHint-backed eSpeak assets."
+            --notes "Layered en-us:gold-expanded v2 and paired LexHint-backed eSpeak assets."
       - name: Commit refreshed catalog
+        if: ${{ inputs.publish }}
         working-directory: g2lex-data
+        env:
+          DATA_VERSION: ${{ inputs.data_version }}
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add catalog/catalog.json
-          git diff --cached --quiet || git commit -m "data: refresh catalog for ${{ inputs.data_version }}"
+          git diff --cached --quiet || git commit -m "data: refresh catalog for $DATA_VERSION"
           git push

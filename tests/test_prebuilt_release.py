@@ -200,10 +200,23 @@ def test_expanded_release_stages_notices_and_rejects_pending_review(
     monkeypatch, tmp_path
 ) -> None:
     import json
+    from dataclasses import replace
 
     from g2lex_data import release as release_module
 
-    record = load_config().asset("en-us:gold-expanded")
+    config = load_config()
+    record = replace(
+        config.asset("en-us:gold-expanded"),
+        transform="en-us-gold-lexhint-expansion-v1",
+    )
+    monkeypatch.setattr(
+        release_module,
+        "load_config",
+        lambda: replace(
+            config,
+            assets=tuple(record if item.id == record.id else item for item in config.assets),
+        ),
+    )
     root = tmp_path / "root"
     docs = root / "docs/en-us-gold-expansion"
     docs.mkdir(parents=True)
@@ -253,6 +266,7 @@ def test_expanded_release_stages_notices_and_rejects_pending_review(
     monkeypatch.setattr(release_module, "build_catalog", write_catalog)
     with pytest.raises(ValueError, match="review gates are not passed"):
         prepare_release("2026.10.test", ids=[record.id], from_build=True)
+    assert not catalog_path.exists()
 
     manifest["transform"] = {
         "quality_status": "quality_review_passed",

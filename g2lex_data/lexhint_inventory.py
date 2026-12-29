@@ -258,4 +258,56 @@ def write_inventory_dispositions(
     }
 
 
-__all__ = ["iter_inventory_dispositions", "write_inventory_dispositions"]
+def iter_spelling_dispositions(
+    entries: Iterable[object], *, existing_keys: set[str]
+) -> Iterator[dict[str, object]]:
+    """Stream normalized LexHint spellings without reading pronunciation fields."""
+    storage_group_key: str | None = None
+    storage_group: dict[str, dict[str, object]] = {}
+    previous_storage_key: str | None = None
+
+    def finish_group() -> Iterator[dict[str, object]]:
+        for normalized_key in sorted(storage_group):
+            record = storage_group[normalized_key]
+            literal_keys = sorted(record["literal_keys"])
+            yield {
+                "normalized_key": normalized_key,
+                "literal_keys": literal_keys,
+                "lexhint_storage_keys": sorted(record["storage_keys"]),
+                "source_entry_count": record["source_entry_count"],
+                "source_pronunciation_count": 0,
+                "empty_ipa_count": 0,
+                "source_evidence_categories": [],
+                "pronunciations": [],
+                "initial_disposition": (
+                    "existing" if normalized_key in existing_keys else "eligible_generated"
+                ),
+            }
+
+    for entry in entries:
+        word = getattr(entry, "word", None)
+        if not isinstance(word, str) or not word:
+            raise ValueError("LexHint dictionary contains an empty or invalid spelling")
+        current_storage_key = _storage_key(word)
+        if previous_storage_key is not None and current_storage_key < previous_storage_key:
+            raise ValueError("LexHint spelling inventory is not sorted by normalized storage key")
+        previous_storage_key = current_storage_key
+        if storage_group_key is not None and current_storage_key != storage_group_key:
+            yield from finish_group()
+            storage_group = {}
+        storage_group_key = current_storage_key
+
+        normalized_key = normalize_key(word)
+        record = storage_group.setdefault(
+            normalized_key,
+            {"literal_keys": set(), "storage_keys": set(), "source_entry_count": 0},
+        )
+        record["literal_keys"].add(word)
+        record["storage_keys"].add(current_storage_key)
+        record["source_entry_count"] += 1
+
+    if storage_group_key is not None:
+        yield from finish_group()
+
+
+__all__ = ["iter_inventory_dispositions", "iter_spelling_dispositions", "write_inventory_dispositions"]

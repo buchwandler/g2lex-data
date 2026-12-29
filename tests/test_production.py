@@ -190,6 +190,7 @@ def test_transform_registry_has_stable_ids() -> None:
     assert set(REGISTRY) == {
         "de-crane-lowercase-lexhint-v1",
         "en-us-gold-lexhint-expansion-v1",
+        "en-us-gold-espeak-expansion-v2",
         "lexhint-pronunciation-lowercase-v1",
         "cstr-de-ipa-v1",
         "kokoro-legacy-collapse-v1",

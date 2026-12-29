@@ -113,6 +113,11 @@ def _transform_metadata(result: TransformResult | None) -> dict[str, object]:
     for key in ("quality_status", "license_status"):
         if key in result.metadata:
             metadata[key] = result.metadata[key]
+    layer_contract = result.metadata.get("layer_contract")
+    if layer_contract is not None:
+        if not isinstance(layer_contract, dict):
+            raise TypeError("transform layer contract must be an object")
+        metadata["layer_contract"] = layer_contract
     report = result.metadata.get("transform_report")
     if isinstance(report, dict):
         summary: dict[str, object] = {
@@ -144,6 +149,18 @@ def _transform_metadata(result: TransformResult | None) -> dict[str, object]:
         if summary:
             metadata["report_summary"] = summary
     return metadata
+
+def _asset_contract_version(result: TransformResult | None) -> int:
+    if result is None:
+        return 1
+    layer_contract = result.metadata.get("layer_contract")
+    if layer_contract is None:
+        return 1
+    if not isinstance(layer_contract, dict) or layer_contract.get("contract_version") != 2:
+        raise ValueError("unsupported transformed asset contract version")
+    return 2
+
+
 
 
 
@@ -188,6 +205,7 @@ def _write_transform_sidecars(
             "generator": result.metadata.get("generator"),
             "generator_runtime": result.metadata.get("generator_runtime"),
             "quality_status": result.metadata.get("quality_status"),
+            "layer_contract": result.metadata.get("layer_contract"),
             "license_status": result.metadata.get("license_status"),
             "source_attribution": record.attribution,
             "license_expression": record.license_expression,
@@ -431,6 +449,7 @@ def _build_source_record(
             shared_rules=shared_rules,
             runtime_policy=runtime_policy,
         )
+        asset_contract_version = _asset_contract_version(transform_result)
         resolution_capability = _pronunciation_resolution_capability(record, transform_result)
         if resolution_capability is not None:
             has_resolver_path = (
@@ -566,7 +585,7 @@ def _build_source_record(
                     else {}
                 ),
                 "schema_version": 1,
-                "contract_version": 1,
+                "contract_version": asset_contract_version,
                 "catalog_id": record.id,
                 "id": record.id,
                 "language": record.language,
@@ -692,7 +711,7 @@ def _build_source_record(
         )
     manifest: dict[str, object] = {
         "manifest_version": MANIFEST_SCHEMA_VERSION,
-        "contract_version": 1,
+        "contract_version": asset_contract_version,
         "id": record.id,
         "language": record.language,
         "name": record.name,

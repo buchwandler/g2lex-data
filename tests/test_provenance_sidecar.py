@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+from dataclasses import replace
 from pathlib import Path
 
 import pytest
@@ -212,7 +213,11 @@ def test_catalog_and_immutable_release_include_bound_sidecar(
     from g2lex_data.capabilities import NO_SENSE_LINKED_MAPPING
     from g2lex_data.config import load_config
 
-    record = load_config().asset("en-us:gold-expanded")
+    config = load_config()
+    record = replace(
+        config.asset("en-us:gold-expanded"),
+        transform="en-us-gold-lexhint-expansion-v1",
+    )
     assets = tmp_path / "assets"
     manifests = tmp_path / "manifests"
     reports = tmp_path / "reports"
@@ -294,6 +299,14 @@ def test_catalog_and_immutable_release_include_bound_sidecar(
     monkeypatch.setattr(release, "CATALOG_PATH", catalog_path)
     monkeypatch.setattr(release, "validate_prebuilt_set", lambda **_kwargs: None)
     monkeypatch.setattr(release, "validate_all", lambda **_kwargs: None)
+    monkeypatch.setattr(
+        release,
+        "load_config",
+        lambda: replace(
+            config,
+            assets=tuple(record if item.id == record.id else item for item in config.assets),
+        ),
+    )
     monkeypatch.setattr(
         release,
         "build_catalog",

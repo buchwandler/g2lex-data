@@ -18,14 +18,20 @@ from .common import (
 )
 from .config import ROOT, AssetConfig, load_config
 from .provenance import verify_bound_jsonl_gzip_sidecar
+from .release_gates import require_en_us_gold_expanded_approvals
 from .validate import validate_all, validate_espeak_generator_consistency, validate_prebuilt_set
 
 
 def _require_publication_review(records: tuple[AssetConfig, ...]) -> None:
     for record in records:
-        if record.transform != "en-us-gold-lexhint-expansion-v1":
+        if record.transform not in {
+            "en-us-gold-lexhint-expansion-v1",
+            "en-us-gold-espeak-expansion-v2",
+        }:
             continue
-        transform = read_json(MANIFEST_DIR / record.manifest_name).get("transform")
+        manifest_path = MANIFEST_DIR / record.manifest_name
+        manifest = read_json(manifest_path)
+        transform = manifest.get("transform")
         if not isinstance(transform, dict):
             raise TypeError(f"expanded asset transform metadata is missing for {record.id}")
         if (
@@ -35,6 +41,13 @@ def _require_publication_review(records: tuple[AssetConfig, ...]) -> None:
             raise ValueError(
                 f"quality and licensing review gates are not passed for {record.id}: "
                 f"quality={transform.get('quality_status')}, license={transform.get('license_status')}"
+            )
+        if record.transform == "en-us-gold-espeak-expansion-v2":
+            require_en_us_gold_expanded_approvals(
+                manifest,
+                root=ROOT,
+                manifest_path=manifest_path,
+                asset_path=ASSET_DIR / record.asset_name,
             )
 
 
@@ -49,6 +62,20 @@ def _require_canonical_manifests(records: tuple[AssetConfig, ...]) -> None:
 def _release_notice_files(record: AssetConfig) -> tuple[Path, ...]:
     if record.id != "en-us:gold-expanded":
         return ()
+    if record.transform == "en-us-gold-espeak-expansion-v2":
+        return (
+            ROOT / "LICENSE",
+            ROOT / "docs/en-us-gold-expansion/ATTRIBUTION.md",
+            ROOT / "docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md",
+            ROOT / "docs/en-us-gold-expansion/quality-sample-v2.json",
+            ROOT / "docs/en-us-gold-expansion/release-approvals-v2.json",
+            ROOT / "docs/en-us-gold-expansion/licensing-attribution-review-v2.md",
+            ROOT / "docs/en-us-gold-expansion/layered-contract-v2.md",
+            ROOT / "docs/en-us-gold-expansion/migration-v2.md",
+            ROOT / "docs/en-us-gold-expansion/release-gates-v2.md",
+            ROOT / "docs/en-us-gold-expansion/quality-review-v2.md",
+            REPORT_DIR / "en-us-gold-expanded-v2-dataset-audit.json",
+        )
     return (
         ROOT / "LICENSE",
         ROOT / "docs/en-us-gold-expansion/ATTRIBUTION.md",
@@ -81,6 +108,7 @@ def prepare_release(
         build(ids, data_version=version)
 
     _require_canonical_manifests(records)
+    _require_publication_review(records)
     build_catalog(version, ids=ids)
     validate_all(
         catalog=True,
@@ -88,7 +116,6 @@ def prepare_release(
         verify_transform=not from_build,
         verify_source=not from_build,
     )
-    _require_publication_review(records)
 
     staging_dir = DIST_DIR / f".{tag}.staging"
     shutil.rmtree(staging_dir, ignore_errors=True)
