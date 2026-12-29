@@ -24,7 +24,7 @@ from .pronresolve_binding import bind_shared_rules
 from .provenance import verify_bound_jsonl_gzip_sidecar
 from .sources import resolve_source
 from .transforms import TransformResult, apply
-from .transforms.common import serialize_entries
+from .transforms.common import normalize_key, serialize_entries
 
 
 def _validate_resolver_index(
@@ -384,7 +384,10 @@ def _validate_manifest_sidecars(
     raw_sidecars = manifest.get("sidecars", {})
     if not isinstance(raw_sidecars, dict):
         raise TypeError(f"invalid manifest sidecars object for {record.id}")
-    if record.transform == "en-us-gold-lexhint-expansion-v1" and (
+    if record.transform in {
+        "en-us-gold-lexhint-expansion-v1",
+        "en-us-gold-espeak-expansion-v2",
+    } and (
         "pronunciation-provenance" not in raw_sidecars
     ):
         raise ValueError(f"pronunciation provenance sidecar is missing for {record.id}")
@@ -408,6 +411,89 @@ def _validate_manifest_sidecars(
         names.add(name)
     return names
 
+
+def _validate_layer_contract(
+    record: AssetConfig,
+    asset_path: Path,
+    manifest: dict[str, object],
+    asset: dict[str, object],
+) -> None:
+    if record.id != "en-us:gold-expanded":
+        return
+    if manifest.get("contract_version") != 2:
+        raise ValueError(f"layered asset contract version mismatch for {record.id}")
+
+    transform = manifest.get("transform")
+    if not isinstance(transform, dict):
+        raise TypeError(f"missing transform metadata for layered asset {record.id}")
+    layer_contract = transform.get("layer_contract")
+    if not isinstance(layer_contract, dict):
+        raise TypeError(f"missing layer contract for {record.id}")
+    if (
+        layer_contract.get("contract_version") != 2
+        or layer_contract.get("schema_version") != 1
+        or layer_contract.get("asset_role") != "generated-only"
+        or layer_contract.get("phoneme_encoding") != record.phoneme_encoding
+    ):
+        raise ValueError(f"invalid layered asset contract for {record.id}")
+
+    generated = layer_contract.get("generated")
+    baseline = layer_contract.get("baseline")
+    if not isinstance(generated, dict) or not isinstance(baseline, dict):
+        raise TypeError(f"layer contract lacks generated or baseline metadata for {record.id}")
+    if (
+        generated.get("asset_id") != record.id
+        or generated.get("entry_count") != asset.get("entry_count")
+        or generated.get("logical_sha256") != asset.get("logical_sha256")
+    ):
+        raise ValueError(f"generated layer metadata mismatch for {record.id}")
+    if baseline.get("asset_id") != "en-us:gold":
+        raise ValueError(f"invalid baseline asset reference for {record.id}")
+
+    minimum_consumer_version = layer_contract.get("minimum_consumer_version")
+    inputs = record.transform_inputs or {}
+    if minimum_consumer_version != inputs.get("minimum_consumer_version"):
+        raise ValueError(f"minimum consumer version mismatch for {record.id}")
+    from .transforms.en_us_gold_espeak_expansion import _reviewed_exception_payload
+
+    if layer_contract.get("reviewed_exception_payload") != _reviewed_exception_payload(inputs):
+        raise ValueError(f"reviewed exception payload mismatch for {record.id}")
+
+    provenance = layer_contract.get("provenance")
+    sidecars = manifest.get("sidecars")
+    descriptor = sidecars.get("pronunciation-provenance") if isinstance(sidecars, dict) else None
+    if (
+        not isinstance(provenance, dict)
+        or provenance.get("kind") != "pronunciation-provenance"
+        or provenance.get("schema_version") != 1
+        or provenance.get("required") is not True
+        or provenance.get("asset_binding") != "exact_asset_sha256"
+        or not isinstance(descriptor, dict)
+        or descriptor.get("schema_version") != provenance.get("schema_version")
+    ):
+        raise ValueError(f"layer provenance binding is incomplete for {record.id}")
+
+    baseline_record = load_config().asset("en-us:gold")
+    baseline_path = ASSET_DIR / baseline_record.asset_name
+    with g2lex.open(asset_path) as generated_lexicon:
+        packed_transform = generated_lexicon.metadata.get("transform")
+        if (
+            generated_lexicon.metadata.get("contract_version") != 2
+            or not isinstance(packed_transform, dict)
+            or packed_transform.get("layer_contract") != layer_contract
+        ):
+            raise ValueError(f"packed layer metadata mismatch for {record.id}")
+        if baseline_path.is_file():
+            baseline_inspected = g2lex.inspect_file(baseline_path)
+            if (
+                baseline.get("entry_count") != baseline_inspected.get("entry_count")
+                or baseline.get("logical_sha256") != baseline_inspected.get("logical_sha256")
+            ):
+                raise ValueError(f"effective gold baseline mismatch for {record.id}")
+            with g2lex.open(baseline_path) as baseline_lexicon:
+                baseline_keys = {normalize_key(key) for key in baseline_lexicon}
+                if any(normalize_key(key) in baseline_keys for key in generated_lexicon):
+                    raise ValueError(f"generated layer overlaps the effective baseline for {record.id}")
 
 def validate_one(
     record: AssetConfig,
@@ -441,6 +527,7 @@ def validate_one(
         raise ValueError(f"asset entry count mismatch for {record.id}")
     if asset.get("logical_sha256") != inspected.get("logical_sha256"):
         raise ValueError(f"asset logical hash mismatch for {record.id}")
+    _validate_layer_contract(record, asset_path, manifest, asset)
     generated_transform_result: TransformResult | None = None
     generated_binding_report: dict[str, object] | None = None
     if record.source_provider == "g2lex-assets":
@@ -484,6 +571,20 @@ def validate_one(
                 ),
 
             )
+            if record.id == "en-us:gold-expanded":
+                manifest_transform = manifest.get("transform")
+                expected_layer_contract = (
+                    manifest_transform.get("layer_contract")
+                    if isinstance(manifest_transform, dict)
+                    else None
+                )
+                generated_layer_contract = (
+                    generated_transform_result.metadata.get("layer_contract")
+                    if generated_transform_result is not None
+                    else None
+                )
+                if generated_layer_contract != expected_layer_contract:
+                    raise ValueError(f"layer contract differs from regenerated output for {record.id}")
             input_path = (
                 generated_transform_result.input_path
                 if generated_transform_result

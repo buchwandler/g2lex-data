@@ -45,6 +45,10 @@ class TransformResult:
     resolution_capability: ResolutionCapability | None = None
     sidecars: tuple[TransformSidecar, ...] = ()
 
+from .en_us_gold_espeak_expansion import (
+    TRANSFORM_VERSION as EN_US_GOLD_ESPEAK_EXPANSION_TRANSFORM_VERSION,
+)
+from .en_us_gold_espeak_expansion import transform_en_us_gold_espeak_expansion
 from .en_us_gold_expansion import TRANSFORM_VERSION as EN_US_GOLD_EXPANSION_TRANSFORM_VERSION
 from .en_us_gold_expansion import transform_en_us_gold_expansion
 from .kokoro_legacy import TRANSFORM_VERSION as KOKORO_LEGACY_TRANSFORM_VERSION
@@ -429,6 +433,7 @@ REGISTRY: dict[str, Transform] = {
     CRANE_TRANSFORM_VERSION: _crane,
     LEXHINT_TRANSFORM_VERSION: _lexhint,
     EN_US_GOLD_EXPANSION_TRANSFORM_VERSION: transform_en_us_gold_expansion,
+    EN_US_GOLD_ESPEAK_EXPANSION_TRANSFORM_VERSION: transform_en_us_gold_espeak_expansion,
     NORMAL_TRANSFORM_ID: _espeak,
     PIPER_TRANSFORM_ID: _espeak,
     cstr_de.TRANSFORM_ID: _cstr,
@@ -460,6 +465,14 @@ def apply(
         )
     if record.transform == EN_US_GOLD_EXPANSION_TRANSFORM_VERSION:
         return transform_en_us_gold_expansion(
+            record,
+            source,
+            temp_dir,
+            source_metadata=source_metadata,
+            runtime_policy=runtime_policy,
+        )
+    if record.transform == EN_US_GOLD_ESPEAK_EXPANSION_TRANSFORM_VERSION:
+        return transform_en_us_gold_espeak_expansion(
             record,
             source,
             temp_dir,

@@ -1846,9 +1846,9 @@ provider = "LexHint, KokoroG2P and eSpeak-NG"
 revision = "2026.09.09"
 license_expression = "CC-BY-SA-4.0"
 license_url = "https://creativecommons.org/licenses/by-sa/4.0/"
-attribution = "English Wiktionary contributors; LexHint native English dictionary, schema 10, dataset 2026.09.09, release data-en-native-2026.09.09 (source asset SHA-256 99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43; extracted SQLite SHA-256 a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3); Wiktextract/Kaikki extraction and transformation; normalized keys, selected source variants, Kokoro IPA conversion, partial-word variant exclusion, retained conversion failures, generated eSpeak-NG supplements. Owner-directed database-rights scope: CC BY-SA 4.0 for the Wiktionary-derived compilation. Retained KokoroG2P 0.9.17 source at commit 6ebdc3a89d608964e4b1b1b9958fb43b4574f04b remains attributed under Apache-2.0. Generated pronunciations: eSpeak-NG 1.52.0.1. See ATTRIBUTION.md and NOTICE-en-us-gold-expanded.md."
+attribution = "English Wiktionary contributors; LexHint native English dictionary, schema 10, dataset 2026.09.09, release data-en-native-2026.09.09 (source asset SHA-256 99109e256c4582ffe9572dee05e2910927169303f0ed42d9f76eabd86f582a43; extracted SQLite SHA-256 a6e46be80ddf60e8d4e2fcf1e8649a63631700ddca165ab8330d0bf2a5e7afa3); Wiktextract/Kaikki extraction and transformation; NFC-lower spelling inventory only, effective KokoroG2P gold/silver baseline preserved exactly, and eSpeak-NG-generated pronunciations converted with the pinned KokoroG2P US eSpeak converter. Owner-directed database-rights scope: CC BY-SA 4.0 for the Wiktionary-derived compilation. Retained KokoroG2P 0.9.17 source at commit 6ebdc3a89d608964e4b1b1b9958fb43b4574f04b remains attributed under Apache-2.0. Generated pronunciations: eSpeak-NG 1.52.0.1. See ATTRIBUTION.md and NOTICE-en-us-gold-expanded.md."
 source_url = "https://github.com/buchwandler/lexhint-datasets/releases/download/data-en-native-2026.09.09/lexhint-en-native-dictionary-s10-2026.09.09.sqlite3.gz"
-transform = "en-us-gold-lexhint-expansion-v1"
+transform = "en-us-gold-espeak-expansion-v2"
 [asset.transform_inputs]
 lexhint_language = "en"
 lexhint_source_variant = "native"
@@ -1862,14 +1862,16 @@ lexhint_version = "0.4.8"
 lexhint_entry_count = 1491927
 kokorog2p_version = "0.9.17"
 kokorog2p_wheel_sha256 = "8f0352a3df400b32a83c63ffcc0e204fdb406195c785667f162907a26bc75189"
-espeak_git_revision = "724808c"
+kokorog2p_espeak_converter = "kokorog2p.phonemes.from_espeak"
+kokorog2p_frontend_profile = "hexgrad-misaki-v1"
 espeak_expected_version = "1.52.0.1"
 espeak_voice = "en-us"
-espeak_library_sha256 = "f2fa91c2b3c5d5e3d55e9f24b46abe4be21ca2bb4e6d3c3538622b797e7f0815"
-espeak_data_sha256 = "9fc76c65d2fc8ffed4d288babaf4da0732417e9bf9d71e09bf9b2e38324d397c"
+minimum_consumer_version = "0.9.20"
+reviewed_exception_schema_version = 1
+reviewed_exceptions = [{ id = "unlived-standalone-v1", spelling = "unlived", kokoro_v1 = "ʌnlˈɪvd", scope = "standalone", selectors = [], evidence = "User listening comparison in g2lex_gold_expanded_replacement_brief.md; standalone word only.", review_status = "reviewed_for_standalone_scope_only", overrides_exact_baseline = false }]
 generation_review_exclusions = { shtikels = "The pinned eSpeak-NG output spells out the initial letters S and H; do not publish without a supported lexical pronunciation." }
-quality_review_status = "quality_review_passed"
-license_review_status = "publication_review_approved"
+quality_review_status = "candidate_quality_review_required"
+license_review_status = "candidate_license_review_required"
 [[asset]]
 id = "en-gb:gold"
 language = "en-GB"
