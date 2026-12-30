@@ -10,6 +10,7 @@ import g2lex
 from g2lex_data.gold_expanded_audit import (
     _audit_sidecar,
     _compare_datasets,
+    _required_cases,
     _value_json,
     deterministic_sample,
 )
@@ -57,6 +58,36 @@ def test_deterministic_sample_is_reproducible_and_stratified() -> None:
     }
     assert all(item["review_status"] == "not_reviewed" for item in first)
 
+
+
+
+def test_required_cases_use_reviewed_exception_unless_baseline_is_exact() -> None:
+    exception_payload = {
+        "records": [{"spelling": "unlived", "kokoro_v1": "ʌnlˈɪvd"}]
+    }
+    morphology = {
+        "selected_word_resolutions": {
+            "unlived": {
+                "default_phonemes": "ʌnlˈIvd",
+                "default_source": "baseline_default_morphology",
+                "context_hits": [],
+            }
+        }
+    }
+    cases = _required_cases({}, morphology, {}, exception_payload)
+    unlived = next(row for row in cases if row["word"] == "unlived")
+    assert unlived["expected_output"] == "ʌnlˈɪvd"
+
+    morphology["selected_word_resolutions"]["unlived"]["default_source"] = "baseline_exact"
+    cases = _required_cases({}, morphology, {}, exception_payload)
+    unlived = next(row for row in cases if row["word"] == "unlived")
+    assert unlived["expected_output"] == "ʌnlˈIvd"
+
+
+    runtime_outputs = {"unlived": {"phonemes": "finalized-runtime-output"}}
+    cases = _required_cases({}, morphology, {}, exception_payload, runtime_outputs)
+    unlived = next(row for row in cases if row["word"] == "unlived")
+    assert unlived["expected_output"] == "finalized-runtime-output"
 
 def test_typed_value_encoding_does_not_collapse_types() -> None:
     assert _value_json(None) != _value_json("")

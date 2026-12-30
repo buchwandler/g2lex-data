@@ -8,7 +8,7 @@ The manifest binds:
 
 - contract version 2 and schema version 1;
 - `en-us:gold` baseline identity and generated-only asset identity;
-- `kokoro-v1` encoding and minimum KokoroG2P version `0.9.20`;
+- `kokoro-v1` encoding and minimum KokoroG2P version `0.9.21`;
 - the reviewed-exception payload and its canonical digest;
 - the required pronunciation-provenance sidecar, bound to the exact generated asset SHA-256.
 
@@ -18,7 +18,7 @@ The generated pronunciations are produced from a LexHint spelling inventory with
 
 Explicit user overrides and explicitly selected source ordering retain their existing priority. Within the default US English expanded source, lookup is:
 
-1. A reviewed exception whose selectors and scope match. `unlived` applies only to one lexical token after consumer tokenization; allowed surrounding punctuation does not turn a phrase into a match. It never replaces an exact baseline entry.
+1. A reviewed exception whose selectors and lexical-token scope match. `unlived` applies to one token after consumer tokenization, whether standalone or in sentence context. It never replaces an exact baseline entry.
 2. The original `en-us:gold` exact lexicon and its morphology resolver, including its block semantics.
 3. An exact entry in the generated-only v2 layer.
 4. Existing fallback behavior.

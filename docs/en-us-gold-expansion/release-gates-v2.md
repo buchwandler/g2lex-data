@@ -33,8 +33,8 @@ These four records must be completed separately. A reviewer must supply a name, 
 | Licensing and attribution | `publication_review_approved` | Independent review of the exact source inventory, attribution and notice, with the prior v1 decision treated only as context |
 | Owner publication | `owner_publication_approved` | A separate owner decision after the other gates pass, for the exact build to be published |
 
-`datasets.toml` and the manifest's quality/license statuses must also reflect their own review results. They are not substitutes for the hash-bound records. The scoped `unlived` exception is separate and does not approve any generated entry. Generation success, a passing automated audit, or a historical approval is not a quality, listening, licensing or publication approval.
+`datasets.toml` and the manifest's quality/license statuses must also reflect their own review results. They are not substitutes for the hash-bound records. The owner-confirmed lexical-token `unlived` exception is separate and does not approve any generated entry. Generation success, a passing automated audit, or a historical approval is not a quality, listening, licensing or publication approval.
 
-## Current task-0025 status
+## Current task-0026 status
 
-The candidate is `40da7353bc4a8909558ea703a9c0f04b77ed5e1a8f4fdd9dffdeb670cba3a827`. Its review packet is `not_reviewed`, audio is not rendered, and all four approval records are `NOT RUN`. Do not publish, update the public catalog, or describe the candidate as release-ready.
+The task-0026-v1 candidate is `36d0f8eec05bde6e14f45d3d3ec963b6802d134f48883a52911de3ac6d6f2099`. Its review packet is `not_reviewed`; all 253 selected audio records rendered, but human listening remains `NOT RUN`. A separate `CD52` runtime rejection is unresolved. All four approval records are `NOT RUN`. Do not publish, update the public catalog, or describe the candidate as release-ready.

@@ -66,6 +66,8 @@ def _convert_espeak_ipa(ipa: str) -> tuple[str, str]:
         raise ValueError("eSpeak IPA contains a malformed language marker")
 
     converted = from_espeak(value, british=False)
+    if any(char.isspace() for char in converted):
+        raise ValueError("KokoroG2P converter produced multi-token output")
     if not converted.strip():
         raise ValueError("KokoroG2P eSpeak converter produced empty output")
     model_facing = finalize_english_phonemes(converted, profile=MISAKI_V1)
@@ -381,7 +383,7 @@ def _canonical_payload_sha256(value: object) -> str:
 def _reviewed_exception_payload(inputs: Mapping[str, object]) -> dict[str, object]:
     schema_version = inputs.get("reviewed_exception_schema_version")
     raw_records = inputs.get("reviewed_exceptions")
-    if type(schema_version) is not int or schema_version != 1:
+    if type(schema_version) is not int or schema_version != 2:
         raise ValueError("unsupported reviewed exception schema version")
     if not isinstance(raw_records, list) or not raw_records:
         raise ValueError("reviewed_exceptions must be a non-empty list")
@@ -412,11 +414,11 @@ def _reviewed_exception_payload(inputs: Mapping[str, object]) -> dict[str, objec
         if not isinstance(evidence, str) or not evidence.strip():
             raise ValueError(f"reviewed exception evidence is missing for {spelling!r}")
         if (
-            record_id != "unlived-standalone-v1"
+            record_id != "unlived-lexical-token-v2"
             or normalized_key != "unlived"
             or pronunciation != "ʌnlˈɪvd"
-            or scope != "standalone"
-            or review_status != "reviewed_for_standalone_scope_only"
+            or scope != "lexical_token"
+            or review_status != "owner_confirmed_lexical_token_scope"
             or overrides_baseline is not False
         ):
             raise ValueError(f"reviewed exception is outside the approved unlived scope: {spelling!r}")
@@ -429,8 +431,8 @@ def _reviewed_exception_payload(inputs: Mapping[str, object]) -> dict[str, objec
                 "kokoro_v1": pronunciation,
                 "scope": scope,
                 "scope_definition": (
-                    "single lexical token after consumer tokenization; surrounding punctuation "
-                    "is allowed only when the tokenizer still yields one lexical token"
+                    "one lexical token after consumer tokenization, whether standalone or in sentence context; "
+                    "does not override an exact baseline entry"
                 ),
                 "selectors": selectors,
                 "evidence": evidence.strip(),
