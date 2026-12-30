@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-30T18:57:19Z",
+  "candidate_id": "task-0026-v2",
+  "artifact_binding": {
+    "asset_sha256": "68ee4e8f7de0b885749451a8553125bfcd0ef04a9e022c1ece2b2ce344f7d303",
+    "provenance_sidecar_sha256": "e6a4811c5ac51b85ac869e79dd5ebfcbf52b15b3a04f532f515f39bb961c45b6",
+    "consumer_wheel_sha256": "1cfc17e455b84cfb5afd1ee20a2c1c64705f88f9e900f5b283a673914a956fbe",
+    "unreachable_summary_sha256": "b91786f2d665b27f0bde060c7a5e0afd0eab9c4c9bcfdebadc37b7bcdc8af165",
+    "unreachable_csv_sha256": "532ef5ff52f712080d53f49a56297d6853b2be43cb98c48ea34fe220ecc750e1",
+    "pronunciation_audio_manifest_sha256": "5661db1422acf31fcb4104ae1995713db9bdbd9e482923881d5dccee2471a490",
+    "pronunciation_review_csv_sha256": "cb002084df75abf4edfc8b32cc4aed2e76fad477651c945d4f6afb91d65f449d"
+  },
+  "conversation_decisions": {
+    "unreachable_entries": {
+      "status": "accepted_as_non_blocking",
+      "reviewer": "conversation user; name not provided",
+      "scope": "All 9,828 consumer-inaccessible generated entries in the bound classification report.",
+      "evidence": "User stated that the unreachable entries are not needed and do not block release, and that they reviewed them and consider them fine."
+    },
+    "changed_pronunciations": {
+      "status": "approved_for_the_reviewed_scope",
+      "reviewer": "conversation user; name not provided",
+      "scope": "All 49 changed pronunciations in the bound 0.9.22 paired audio packet.",
+      "evidence": "User stated that they reviewed the changed pronunciations, considers them fine, and noted they are mostly names or uncommon English words."
+    },
+    "release_intent": {
+      "status": "approval_stated; final_publication_gate_not_recorded",
+      "reviewer": "conversation user; name not provided",
+      "evidence": "User stated, 'I approve release.'",
+      "limitation": "This statement is preserved as the user's release intent, but the final owner-publication gate must bind to the frozen final artifact after all independent gates pass."
+    }
+  },
+  "remaining_release_gates": {
+    "licensing": "OPEN: independent reviewer disposition for the exact eSpeak runtime and candidate is still absent.",
+    "full_quality_packet": "OPEN: the separate 200-word, 50-context, and 3-regression review packet is still bound to the older consumer build and has not been fully reviewed.",
+    "consumer_minimum": "OPEN: datasets.toml currently declares minimum_consumer_version 0.9.21; final candidate must be rebuilt and bound to 0.9.22.",
+    "final_artifact_binding": "OPEN: current decisions bind to the task-0026-v2 candidate, not a final frozen release artifact."
+  }
+}

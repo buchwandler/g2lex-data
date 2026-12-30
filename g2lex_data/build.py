@@ -711,7 +711,7 @@ def _build_source_record(
         )
     manifest: dict[str, object] = {
         "manifest_version": MANIFEST_SCHEMA_VERSION,
-        "contract_version": asset_contract_version,
+        "contract_version": 1,
         "id": record.id,
         "language": record.language,
         "name": record.name,

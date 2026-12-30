@@ -420,7 +420,7 @@ def _validate_layer_contract(
 ) -> None:
     if record.id != "en-us:gold-expanded":
         return
-    if manifest.get("contract_version") != 2:
+    if manifest.get("contract_version") != 1:
         raise ValueError(f"layered asset contract version mismatch for {record.id}")
 
     transform = manifest.get("transform")

@@ -2,10 +2,12 @@
 
 ## Exact artifact
 
-- Candidate asset SHA-256: `40da7353bc4a8909558ea703a9c0f04b77ed5e1a8f4fdd9dffdeb670cba3a827`
-- Provenance sidecar SHA-256: `f8f2e9f40bf2666fb0ca005bd21599d0a5688a0ab6ee7fd03b7aed6130da7956`
-- Candidate manifest SHA-256: `e3d19a9e7cd2ceb3e287c2156522fff35aaf45e1dcf9e4d7151e4658b55a54c5`
-- Candidate review packet SHA-256: `bde520c4660aa6a4112254bc1299b54e9860373c6fa20a4e9c901b799109ea44`
+- Candidate data version: `task-0026-v1`
+- Candidate asset SHA-256: `36d0f8eec05bde6e14f45d3d3ec963b6802d134f48883a52911de3ac6d6f2099`
+- Provenance sidecar SHA-256: `bcf414f1d4c59b4816d779d221b8c1a56622551680aecb0363c3a4bf5b696a40`
+- Candidate manifest SHA-256: `11240113ff7fd6597593cef677f4de70b6e2d3137fedba57644b3c82e1a988cf`
+- Candidate dataset audit SHA-256: `a7c79950b265ed73c85a062af5b037313da646fbc72a9cd8d735f90684faa8de`
+- Candidate review packet SHA-256: `ca0caca4d98ed7d4a1fba19b66153ebd815ba65c344f2c5224c7da2ccfaf2b74`
 
 This review record is candidate-specific. Its hashes must be refreshed if any bound artifact changes. No approval from the v1 run or other release is inherited.
 

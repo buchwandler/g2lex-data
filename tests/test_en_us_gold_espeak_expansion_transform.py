@@ -188,33 +188,37 @@ def test_backend_policy_pins_version_without_library_hash_gates(monkeypatch) -> 
 
 
 
-def test_reviewed_exception_payload_is_hash_bound_and_standalone_only() -> None:
+def test_reviewed_exception_payload_is_hash_bound_and_token_context_scoped() -> None:
     from g2lex_data.config import load_config
 
     record = load_config().asset("en-us:gold-expanded")
     inputs = dict(record.transform_inputs or {})
     payload = _reviewed_exception_payload(inputs)
 
-    assert payload["schema_version"] == 1
+    assert payload["schema_version"] == 2
     assert len(str(payload["sha256"])) == 64
     assert payload["records"] == [
         {
-            "id": "unlived-standalone-v1",
+            "id": "unlived-lexical-token-v2",
             "spelling": "unlived",
             "normalized_key": "unlived",
             "phoneme_encoding": "kokoro-v1",
             "kokoro_v1": "ʌnlˈɪvd",
-            "scope": "standalone",
+            "scope": "lexical_token",
             "scope_definition": (
-                "single lexical token after consumer tokenization; surrounding punctuation "
-                "is allowed only when the tokenizer still yields one lexical token"
+                "one lexical token after consumer tokenization, whether standalone or in sentence context; "
+                "does not override an exact baseline entry"
             ),
             "selectors": [],
             "evidence": (
-                "User listening comparison in g2lex_gold_expanded_replacement_brief.md; "
-                "standalone word only."
+                "User confirmed the short-ɪ pronunciation for the sentence-context regressions "
+                "unlived-former-life-he-unlived-his-former-life.wav (SHA-256 "
+                "78c1b9a001953b4aed31c1d1ec635fb2fd405ed2361fe7a25c0d7fe463560367) and "
+                "unlived-life-an-unlived-life.wav (SHA-256 "
+                "fe08f493970b1bb488582b19838e47b29b8be27770a12a877adadbcbe7b23401); earlier "
+                "standalone listening evidence is in g2lex_gold_expanded_replacement_brief.md."
             ),
-            "review_status": "reviewed_for_standalone_scope_only",
+            "review_status": "owner_confirmed_lexical_token_scope",
             "overrides_exact_baseline": False,
         }
     ]
@@ -225,7 +229,6 @@ def test_reviewed_exception_payload_is_hash_bound_and_standalone_only() -> None:
     ]
     with pytest.raises(ValueError, match="outside the approved unlived scope"):
         _reviewed_exception_payload(bad_inputs)
-
 
 @pytest.mark.parametrize(
     ("raw_ipa", "stored", "model_facing"),
@@ -271,6 +274,8 @@ def test_malformed_markers_controls_and_unsupported_diphthongs_are_rejected() ->
         _convert_espeak_ipa("ˈaɪ")
     with pytest.raises(ValueError, match="unsupported model symbols"):
         _convert_espeak_ipa("ˈ☃")
+    with pytest.raises(ValueError, match="multi-token output"):
+        _convert_espeak_ipa("hɛloʊ wɜɹld")
 
 
 def test_conversion_parity_uses_model_facing_output_without_double_rewrite() -> None:

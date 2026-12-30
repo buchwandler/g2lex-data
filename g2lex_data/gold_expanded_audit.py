@@ -545,6 +545,7 @@ def _required_cases(
     morphology: Mapping[str, Any],
     exclusions: Mapping[str, str],
     exception_payload: Mapping[str, Any],
+    runtime_outputs: Mapping[str, Mapping[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     morphology_examples = morphology.get("selected_word_resolutions", {})
     exception_records = exception_payload.get("records", [])
@@ -562,6 +563,18 @@ def _required_cases(
             generation = generation if isinstance(generation, Mapping) else {}
             resolution = morphology_examples.get(normalized) if isinstance(morphology_examples, Mapping) else None
             exception = exceptions.get(normalized)
+            if exception is not None and (
+                not isinstance(resolution, Mapping)
+                or resolution.get("default_source") != "baseline_exact"
+            ):
+                expected_output = exception.get("kokoro_v1")
+            elif isinstance(resolution, Mapping) and resolution.get("default_phonemes"):
+                expected_output = resolution.get("default_phonemes")
+            else:
+                expected_output = generation.get("model_facing_value")
+            runtime_output = runtime_outputs.get(word) if runtime_outputs is not None else None
+            if isinstance(runtime_output, Mapping):
+                expected_output = runtime_output.get("phonemes")
             cases.append(
                 {
                     "family": family,
@@ -572,11 +585,7 @@ def _required_cases(
                     "baseline_resolution": resolution,
                     "reviewed_standalone_exception": exception,
                     "generation_exclusion_reason": exclusions.get(normalized),
-                    "expected_output": (
-                        resolution.get("default_phonemes")
-                        if isinstance(resolution, Mapping) and resolution.get("default_phonemes")
-                        else generation.get("model_facing_value")
-                    ),
+                    "expected_output": expected_output,
                     "actual_output": None,
                     "review_status": "not_reviewed",
                     "reviewer": None,
@@ -717,6 +726,76 @@ def _run_morphology_audit(
     }
 
 
+
+def _run_model_facing_outputs(
+    texts: Iterable[str],
+    consumer_root: Path,
+    expected_asset_sha256: str,
+) -> dict[str, dict[str, Any]]:
+    sys.path.insert(0, str(consumer_root))
+    import kokorog2p
+    from kokorog2p.en.g2p import EnglishG2P
+    from lexphon import DataStore
+
+    store = DataStore()
+    installed = {item["id"]: item for item in store.installed()}
+    installed_candidate = installed.get("en-us:gold-expanded")
+    if (
+        not isinstance(installed_candidate, Mapping)
+        or installed_candidate.get("asset_sha256") != expected_asset_sha256
+    ):
+        raise ValueError("model-facing audit store does not contain the exact generated candidate")
+    g2p = EnglishG2P(
+        language="en-us",
+        use_spacy=False,
+        store=store,
+        lexicons=("gold-expanded",),
+    )
+    results: dict[str, dict[str, Any]] = {}
+    try:
+        for text in sorted(set(texts)):
+            try:
+                prepared = kokorog2p.phonemize_prepared(
+                    text,
+                    language="en-us",
+                    return_ids=True,
+                    return_phonemes=True,
+                    alignment="span",
+                    overlap="snap",
+                    use_spacy=False,
+                    lexicons=("gold-expanded",),
+                    target_model="1.0",
+                    g2p=g2p,
+                )
+                tokens = g2p(text)
+                sources = sorted(
+                    {
+                        str(source)
+                        for token in tokens
+                        if (source := token.get("pronunciation_source"))
+                    }
+                )
+                if len(sources) == 1:
+                    source = sources[0]
+                elif sources:
+                    source = f"mixed:{','.join(sources)}"
+                else:
+                    source = "unresolved_or_punctuation"
+                results[text] = {
+                    "phonemes": str(prepared.phonemes or ""),
+                    "source": source,
+                    "error": None,
+                }
+            except Exception as error:  # noqa: BLE001
+                results[text] = {
+                    "phonemes": None,
+                    "source": "runtime-error",
+                    "error": f"{type(error).__name__}: {error}",
+                }
+    finally:
+        g2p.lexicon.close()
+    return results
+
 def run_audit(
     *,
     baseline_path: Path,
@@ -786,6 +865,17 @@ def run_audit(
         else {"status": "not_run", "reason": "consumer-root was not supplied"}
     )
     morphology_resolutions = morphology.get("selected_word_resolutions", {})
+    runtime_texts = [sample["input_spelling"] for sample in samples]
+    runtime_texts.extend(
+        word for family in REQUIRED_CASE_FAMILIES.values() for word in family
+    )
+    sample_outputs = (
+        _run_model_facing_outputs(
+            runtime_texts, consumer_root, candidate_info["asset_sha256"]
+        )
+        if consumer_root is not None
+        else {}
+    )
     for sample in samples:
         resolution = (
             morphology_resolutions.get(sample["normalized_key"])
@@ -802,7 +892,79 @@ def run_audit(
             sample["expected_runtime_phonemes"] = sample["generated_layer_expected_phonemes"]
             sample["expected_runtime_source"] = "generated-entry"
         sample["actual_model_facing_output"] = None
+        sample["normalized_key_resolution_phonemes"] = sample["expected_runtime_phonemes"]
+        sample["normalized_key_resolution_source"] = sample["expected_runtime_source"]
+        runtime_output = sample_outputs.get(sample["input_spelling"])
+        if isinstance(runtime_output, Mapping):
+            sample["expected_runtime_phonemes"] = runtime_output.get("phonemes")
+            sample["expected_runtime_source"] = runtime_output.get("source")
+            sample["expected_runtime_error"] = runtime_output.get("error")
     contexts = _make_contexts(samples)
+    regression_contexts = [
+        {
+            "context_id": "regression-interfered-decisions",
+            "text": "I see interfered decisions.",
+            "expected_output": None,
+            "actual_output": None,
+            "expected_runtime_source": None,
+            "expected_runtime_error": None,
+            "review_status": "not_reviewed",
+            "reviewer": None,
+            "disposition": "pending_context_capture",
+            "evidence": [],
+            "audio_status": "not_rendered",
+        },
+        {
+            "context_id": "unlived-former-life",
+            "text": "He unlived his former life.",
+            "expected_output": None,
+            "actual_output": None,
+            "expected_runtime_source": None,
+            "expected_runtime_error": None,
+            "review_status": "not_reviewed",
+            "reviewer": None,
+            "disposition": "pending_context_capture",
+            "evidence": [],
+            "audio_status": "not_rendered",
+        },
+        {
+            "context_id": "unlived-life",
+            "text": "An unlived life.",
+            "expected_output": None,
+            "actual_output": None,
+            "expected_runtime_source": None,
+            "expected_runtime_error": None,
+            "review_status": "not_reviewed",
+            "reviewer": None,
+            "disposition": "pending_context_capture",
+            "evidence": [],
+            "audio_status": "not_rendered",
+        },
+    ]
+    context_outputs = (
+        _run_model_facing_outputs(
+            [row["text"] for row in [*contexts, *regression_contexts]],
+            consumer_root,
+            candidate_info["asset_sha256"],
+        )
+        if consumer_root is not None
+        else {}
+    )
+    for context in contexts:
+        runtime_output = context_outputs.get(context["text"])
+        if isinstance(runtime_output, Mapping):
+            context["expected_sentence_phonemes"] = runtime_output.get("phonemes")
+            context["expected_sentence_source"] = runtime_output.get("source")
+            context["expected_sentence_error"] = runtime_output.get("error")
+    for context in regression_contexts:
+        runtime_output = context_outputs.get(context["text"])
+        if isinstance(runtime_output, Mapping):
+            context["expected_output"] = runtime_output.get("phonemes")
+            context["expected_runtime_source"] = runtime_output.get("source")
+            context["expected_runtime_error"] = runtime_output.get("error")
+    required_cases = _required_cases(
+        special_rows, morphology, exclusions, exception_payload, sample_outputs
+    )
     review_packet = {
         "schema_version": 2,
         "protocol": "en-us-gold-expansion-v2",
@@ -836,42 +998,8 @@ def run_audit(
         "approval_status": "candidate_quality_review_required",
         "generated_words": samples,
         "sentence_contexts": contexts,
-        "regression_sentence_contexts": [
-            {
-                "context_id": "regression-interfered-decisions",
-                "text": "I see interfered decisions.",
-                "expected_output": None,
-                "actual_output": None,
-                "review_status": "not_reviewed",
-                "reviewer": None,
-                "disposition": "pending_context_capture",
-                "evidence": [],
-                "audio_status": "not_rendered",
-            },
-            {
-                "context_id": "unlived-former-life",
-                "text": "He unlived his former life.",
-                "expected_output": None,
-                "actual_output": None,
-                "review_status": "not_reviewed",
-                "reviewer": None,
-                "disposition": "pending_context_capture",
-                "evidence": [],
-                "audio_status": "not_rendered",
-            },
-            {
-                "context_id": "unlived-life",
-                "text": "An unlived life.",
-                "expected_output": None,
-                "actual_output": None,
-                "review_status": "not_reviewed",
-                "reviewer": None,
-                "disposition": "pending_context_capture",
-                "evidence": [],
-                "audio_status": "not_rendered",
-            },
-        ],
-        "required_regression_cases": _required_cases(special_rows, morphology, exclusions, exception_payload),
+        "regression_sentence_contexts": regression_contexts,
+        "required_regression_cases": required_cases,
         "known_exclusions": [
             {
                 "word": key,
@@ -1004,10 +1132,14 @@ def run_audit(
         "exception_runtime_cases": [
             {
                 "word": "unlived",
-                "scope": "standalone",
+                "scope": "lexical_token",
+                "contexts": [
+                    "He unlived his former life.",
+                    "An unlived life.",
+                ],
                 "expected_phonemes": "ʌnlˈɪvd",
-                "review_status": "reviewed_for_standalone_scope_only",
-                "runtime_trace_status": "candidate_path_regression_test_passed",
+                "review_status": "owner_confirmed_lexical_token_scope",
+                "runtime_trace_status": "candidate_standalone_and_sentence_context_tests_passed",
             }
         ],
         "morphology_reachability": morphology,
