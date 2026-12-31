@@ -24,6 +24,9 @@ on:
 permissions:
   contents: write
 
+env:
+  LEXHINT_GITHUB_TOKEN: ${{ github.token }}
+
 jobs:
   tests:
     runs-on: ubuntu-latest
