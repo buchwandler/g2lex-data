@@ -8,7 +8,7 @@ from typing import Any
 from .common import read_json, sha256_file
 
 APPROVALS_PATH = Path("docs/en-us-gold-expansion/release-approvals-v2.json")
-AUDIT_REPORT_PATH = Path("build/reports/en-us-gold-expanded-v2-dataset-audit.json")
+AUDIT_REPORT_PATH = Path("docs/en-us-gold-expansion/dataset-audit-v2.json")
 QUALITY_PACKET_PATH = Path("docs/en-us-gold-expansion/quality-sample-v2.json")
 NOTICE_PATH = Path("docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md")
 LICENSING_REVIEW_PATH = Path("docs/en-us-gold-expansion/licensing-attribution-review-v2.md")
