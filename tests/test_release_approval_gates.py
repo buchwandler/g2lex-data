@@ -109,7 +109,7 @@ def _fixture(root: Path) -> tuple[dict[str, Any], Path, Path, Path]:
     }
     packet_path = root / "docs/en-us-gold-expansion/quality-sample-v2.json"
     _write_json(packet_path, packet)
-    audit_path = root / "build/reports/en-us-gold-expanded-v2-dataset-audit.json"
+    audit_path = root / "docs/en-us-gold-expansion/dataset-audit-v2.json"
     _write_json(
         audit_path,
         {
@@ -136,7 +136,7 @@ def _write_approvals(root: Path, *, approved: bool) -> None:
     asset = manifest["asset"]
     sidecar = manifest["sidecars"]["pronunciation-provenance"]
     packet_path = root / "docs/en-us-gold-expansion/quality-sample-v2.json"
-    audit_path = root / "build/reports/en-us-gold-expanded-v2-dataset-audit.json"
+    audit_path = root / "docs/en-us-gold-expansion/dataset-audit-v2.json"
     notice_path = root / "docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md"
     licensing_review_path = root / "docs/en-us-gold-expansion/licensing-attribution-review-v2.md"
     approvals = {

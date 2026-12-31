@@ -226,6 +226,43 @@ jobs:
           mv build/previous/g2lex-en-us-gold-expanded.g2lex \
             "build/previous/g2lex-en-us-gold-expanded-${version}.g2lex"
           echo "PREVIOUS_VERSION=${version}" >> "$GITHUB_ENV"
+      - name: Install en-us:gold baseline for consumer morphology audit
+        working-directory: g2lex-data
+        run: lexphon data install en-us:gold
+      - name: Install exact generated candidate into the consumer store
+        working-directory: g2lex-data
+        run: |
+          python - <<'PY'
+          import hashlib, json
+          from pathlib import Path
+          from lexphon import DataStore
+          from lexphon.catalog import CatalogArtifact
+
+          def sha(path):
+              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+          manifest_path = Path("build/manifests/g2lex-en-us-gold-expanded.manifest.json")
+          manifest = json.loads(manifest_path.read_text())
+          asset_path = Path("build/assets") / manifest["asset"]["name"]
+          sidecar_path = asset_path.parent / manifest["sidecars"]["pronunciation-provenance"]["name"]
+          source = manifest["source"]
+          artifact = CatalogArtifact.from_dict({
+              "id": manifest["id"],
+              "language": manifest["language"],
+              "name": manifest["name"],
+              "display_name": manifest["display_name"],
+              "kind": manifest["kind"],
+              "phoneme_encoding": manifest["phoneme_encoding"],
+              "data_version": manifest["data_version"],
+              "release_tag": manifest["data_version"],
+              "manifest": {"name": manifest_path.name, "sha256": sha(manifest_path), "size": manifest_path.stat().st_size, "url": manifest_path.resolve().as_uri()},
+              "asset": {"name": manifest["asset"]["name"], "sha256": manifest["asset"]["sha256"], "size": manifest["asset"]["size"], "format": manifest["asset"]["format"], "entry_count": manifest["asset"]["entry_count"], "logical_sha256": manifest["asset"]["logical_sha256"], "url": asset_path.resolve().as_uri()},
+              "source": {"provider": source.get("provider"), "license_expression": source.get("license_expression"), "revision": source.get("revision")},
+              "sidecars": {"pronunciation-provenance": {**manifest["sidecars"]["pronunciation-provenance"], "url": sidecar_path.resolve().as_uri()}},
+          })
+          DataStore().install(artifact)
+          print("installed exact candidate", manifest["asset"]["sha256"])
+          PY
       - name: Audit exact candidate and prepare review packet
         working-directory: g2lex-data
         run: >-
@@ -237,8 +274,8 @@ jobs:
           --sidecar build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
           --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json
           --consumer-root ../kokorog2p
-          --report build/reports/en-us-gold-expanded-v2-dataset-audit.json
-          --review-packet docs/en-us-gold-expansion/quality-sample-v2.json
+          --report /tmp/audit-validation.json
+          --review-packet /tmp/packet-validation.json
       - uses: actions/upload-artifact@v4
         with:
           name: en-us-gold-expanded-v2-candidate-${{ inputs.data_version }}
@@ -248,7 +285,7 @@ jobs:
             g2lex-data/build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
             g2lex-data/build/manifests/g2lex-en-us-gold-expanded.manifest.json
             g2lex-data/build/reports/en-us-gold-expanded.transform-report.json
-            g2lex-data/build/reports/en-us-gold-expanded-v2-dataset-audit.json
+            g2lex-data/docs/en-us-gold-expansion/dataset-audit-v2.json
             g2lex-data/docs/en-us-gold-expansion/quality-sample-v2.json
             g2lex-data/docs/en-us-gold-expansion/release-approvals-v2.json
             g2lex-data/docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md
