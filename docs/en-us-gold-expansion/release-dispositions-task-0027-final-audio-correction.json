@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-31T09:56:18Z",
+  "prior_user_handle": "holgern",
+  "recorded_by": "assistant",
+  "source_user_decision": "I did a hearing test and everything is good to go, use my github handle holgern and finilize everything",
+  "previously_reviewed_candidate": {
+    "asset_sha256": "812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda",
+    "manifest_sha256": "f0964a3e7546fa5b627ad8e35b1c4e66372d09eb5ff3c9374001f8ee8899f085",
+    "provenance_sidecar_sha256": "1af5d9c3154303df08fcb91fa71e404061fc73522e2bf002d4aa9a09b749b908",
+    "quality_packet_sha256": "7814859d790f9f46dc2aaf193adf2e12d81e4deeece9e94316e20a85b7f2fd62",
+    "audio_manifest_sha256": "714d1d36eed27d5ad84e963301281bf5c2dcb79232d84cbde84affef70f7e44b"
+  },
+  "final_canonical_candidate": {
+    "data_version": "task-0027-v2",
+    "asset_sha256": "6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff",
+    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
+    "manifest_sha256": "e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754",
+    "provenance_sidecar_sha256": "a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc",
+    "quality_packet_sha256": "4e78e91afa4e93449a73088e805b3bdb9fe0f3f81879a1e49c5c9c2608b1bd5e",
+    "corrected_audio_manifest_sha256": "a84ce7a90c6e1db60fa85492e567fd817277bb17a239dfde920d7729a09dc98e",
+    "consumer_wheel_sha256": "1cfc17e455b84cfb5afd1ee20a2c1c64705f88f9e900f5b283a673914a956fbe"
+  },
+  "verification": {
+    "runtime": {
+      "pykokoro": "0.10.16",
+      "kokorog2p": "0.9.22",
+      "lexphon": "0.2.6",
+      "voice": "af_heart",
+      "model": "v1.0 fp32",
+      "provider": "cpu",
+      "speed": 1.0,
+      "random_seed": 0
+    },
+    "corrected_audio_count": 253,
+    "corrected_audio_hashes_verified": 253,
+    "corrected_prepared_g2p_output_matches": 253,
+    "corrected_prepared_g2p_output_mismatches": 0,
+    "previous_manifest_prepared_g2p_output_mismatches": 11,
+    "previous_audio_hashes_changed_in_corrected_render": 253
+  },
+  "gate_status": {
+    "pronunciation_quality": "pending_current_corrected_packet_review",
+    "listening": "pending_current_corrected_packet_review",
+    "licensing": "prior_user_reviewed_runtime_identity; exact final binding not yet recorded",
+    "owner_publication": "prior finalization intent is not an exact-hash publication authorization for the corrected review packet",
+    "published": false
+  },
+  "correction": "The prior user listening decision remains valid only for the previous 253 WAV bytes. It does not approve the corrected exact-stack audio because all 253 corrected WAV hashes differ. The corrected quality packet is pending human disposition; do not publish until the corrected review and separate final approval records pass."
+}

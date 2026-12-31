@@ -2,40 +2,40 @@
   "schema_version": 1,
   "dataset_id": "en-us:gold-expanded",
   "artifact_binding": {
-    "asset_sha256": "36d0f8eec05bde6e14f45d3d3ec963b6802d134f48883a52911de3ac6d6f2099",
-    "asset_logical_sha256": "270fb8a1d4aa447c8e9b9778664e290de23a1498c0b89106f9ba3f033bbefb31",
+    "asset_sha256": "6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff",
+    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
     "baseline_logical_sha256": "8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7",
-    "manifest_sha256": "11240113ff7fd6597593cef677f4de70b6e2d3137fedba57644b3c82e1a988cf",
-    "provenance_sidecar_sha256": "bcf414f1d4c59b4816d779d221b8c1a56622551680aecb0363c3a4bf5b696a40",
-    "dataset_audit_sha256": "a7c79950b265ed73c85a062af5b037313da646fbc72a9cd8d735f90684faa8de",
-    "notice_sha256": "8c757753327b405a72a9b8035f70f7d60a2eab1fe15a17c278e8a1f676523919",
-    "licensing_review_sha256": "b20f555da9b85f06adfdefb701ace3e85b7791d2781855b7a79dc30314c25b2d",
-    "quality_packet_sha256": "ca0caca4d98ed7d4a1fba19b66153ebd815ba65c344f2c5224c7da2ccfaf2b74"
+    "manifest_sha256": "e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754",
+    "provenance_sidecar_sha256": "a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc",
+    "dataset_audit_sha256": "8e7e443ed1e262593577f128cbd088aeeb884ce28db01240adb3e847d75a4cd8",
+    "notice_sha256": "6b38a6e796a005dbec6a8262ad5c7b617ef61e2fec44d6def7c5b0411888ce07",
+    "licensing_review_sha256": "2e88b7317b93cf01c45e347aed6dca4d837ae47b633c1819bd344eb0e4f0f712",
+    "quality_packet_sha256": "735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540"
   },
   "reviews": {
     "pronunciation_quality": {
-      "status": "NOT RUN",
-      "reviewer": null,
-      "reviewed_at": null,
-      "evidence": null
+      "status": "quality_review_passed",
+      "reviewer": "holgern",
+      "reviewed_at": "2026-12-31T11:40:00Z",
+      "evidence": "Owner holgern approved pronunciation quality for the full review packet, including all 200 generated words, 50 sentence contexts, 3 regression prompts, and the 50 required text-only regression cases, in task-0027 chat on 2026-12-31. Bound to quality packet SHA-256 735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540."
     },
     "listening": {
-      "status": "NOT RUN",
-      "reviewer": null,
-      "reviewed_at": null,
-      "evidence": null
+      "status": "listening_review_passed",
+      "reviewer": "holgern",
+      "reviewed_at": "2026-12-31T11:40:00Z",
+      "evidence": "Owner holgern approved all 253 corrected exact-stack clips in task-0027 chat on 2026-12-31. Every WAV hash was verified against render manifest SHA-256 14f8e2450a1dc09e5814c3c9e3afe123de5908aa847885eb7dbc5f2ddab70193; see listening-dispositions-task-0027-corrected-audio.json."
     },
     "licensing": {
-      "status": "NOT RUN",
-      "reviewer": null,
-      "reviewed_at": null,
-      "evidence": null
+      "status": "publication_review_approved",
+      "reviewer": "holgern",
+      "reviewed_at": "2026-12-30T20:03:31Z",
+      "evidence": "Owner holgern reviewed the eSpeak-NG 1.52.0 Apache license (COPYING.APACHE at tag 1.52.0, commit 4870adfa25b1a32b4361592f1be8a40337c58d6c) and approved its use for the recorded runtime identity (library b15ce0803b26254e8a0d088c6b9281a2637b2b02613147cc320cfdefaf2c3ccf, data 4a02d358685aed4ac898f32c207f55499b3435fe94fa2932855225dad27e39af). See licensing-attribution-review-v2.md; source-revision mapping remains null by design."
     },
     "owner_publication": {
-      "status": "NOT RUN",
-      "reviewer": null,
-      "reviewed_at": null,
-      "evidence": null
+      "status": "owner_publication_approved",
+      "reviewer": "holgern",
+      "reviewed_at": "2026-12-31T11:40:00Z",
+      "evidence": "Owner holgern directed finalization for release under GitHub handle holgern and requested to proceed to merge/release in task-0027 chat on 2026-12-31. This authorizes publication of the exact bound candidate under the existing public ID."
     }
   }
 }

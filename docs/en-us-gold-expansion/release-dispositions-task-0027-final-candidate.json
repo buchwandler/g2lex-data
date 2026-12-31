@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-31T08:34:48Z",
+  "candidate_id": "task-0027-final-0.9.22",
+  "reviewer": {
+    "github_handle": "holgern",
+    "name": null
+  },
+  "artifact_binding": {
+    "asset_sha256": "812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda",
+    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
+    "baseline_logical_sha256": "8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7",
+    "manifest_sha256": "f0964a3e7546fa5b627ad8e35b1c4e66372d09eb5ff3c9374001f8ee8899f085",
+    "provenance_sidecar_sha256": "1af5d9c3154303df08fcb91fa71e404061fc73522e2bf002d4aa9a09b749b908",
+    "dataset_audit_sha256": "5f94f00345af954a5d9fe0cffbc7238d7715ad70e5dc79ed54f26015a9a1fd58",
+    "quality_packet_sha256": "7814859d790f9f46dc2aaf193adf2e12d81e4deeece9e94316e20a85b7f2fd62",
+    "audio_manifest_sha256": "714d1d36eed27d5ad84e963301281bf5c2dcb79232d84cbde84affef70f7e44b",
+    "changed_pronunciation_manifest_sha256": "878ec7697d53de75da6c3b6d64026fd133b3ae4beb873f556ef95c78a264fd92",
+    "consumer_wheel_sha256": "1cfc17e455b84cfb5afd1ee20a2c1c64705f88f9e900f5b283a673914a956fbe"
+  },
+  "conversation_decisions": {
+    "pronunciation_quality": {
+      "status": "quality_review_passed_for_candidate",
+      "reviewer": "holgern",
+      "reviewed_at_utc": "2026-12-31T08:34:48Z",
+      "scope": "The exact bound 200 generated words, 50 sentence contexts, 3 regression prompts, and the 49 changed-pronunciation phoneme outputs.",
+      "evidence": "After being given the exact candidate and review-packet paths and hashes, the user stated: \"I did a hearing test and everything is good to go\". This is recorded as approval of the current review scope, not as approval of a later artifact with different review-relevant content."
+    },
+    "listening": {
+      "status": "listening_review_passed_for_candidate",
+      "reviewer": "holgern",
+      "reviewed_at_utc": "2026-12-31T08:34:48Z",
+      "scope": "All 253 WAVs bound by audio manifest SHA-256 714d1d36eed27d5ad84e963301281bf5c2dcb79232d84cbde84affef70f7e44b, rendered with KokoroG2P 0.9.22, PyKokoro 0.10.16, Lexphon 0.2.6, voice af_heart, v1.0 fp32, CPU, speed 1.0, random seed 0.",
+      "evidence": "User reported completing a hearing test and approving the current review packet."
+    },
+    "licensing": {
+      "status": "publication_review_approved_for_candidate_runtime",
+      "reviewer": "holgern",
+      "reviewed_at_utc": "2026-12-31T08:34:48Z",
+      "scope": "The exact eSpeak-NG runtime identity and its use by this candidate.",
+      "runtime_identity": {
+        "engine_version": "1.52.0",
+        "runtime_package_version": "0.1.6",
+        "loader_package_version": "0.2.4",
+        "library_sha256": "b15ce0803b26254e8a0d088c6b9281a2637b2b02613147cc320cfdefaf2c3ccf",
+        "data_sha256": "4a02d358685aed4ac898f32c207f55499b3435fe94fa2932855225dad27e39af",
+        "stable_identity_sha256": "f02c6b66ed97c68ee706c4dd2fd2269b4c91dc289458e0a64b7200df2db90f1b",
+        "source_revision": null,
+        "upstream_revision": null
+      },
+      "evidence": "User confirmed eSpeak-NG 1.52 and reviewed the Apache 2.0 license at tag 1.52.0. The installed binary/data hashes are recorded exactly; no source-revision mapping is claimed."
+    },
+    "owner_publication": {
+      "status": "owner_approved_for_finalization_of_candidate",
+      "reviewer": "holgern",
+      "reviewed_at_utc": "2026-12-31T08:34:48Z",
+      "scope": "The user requested finalization after receiving the exact candidate asset and review-packet bindings above.",
+      "evidence": "User stated: \"I did a hearing test and everything is good to go, use my github handle holgern and finilize everything\". This approval is bound to the noncanonical candidate above. The canonical publication build still requires exact final-hash verification and rebind."
+    }
+  },
+  "release_state": {
+    "candidate_is_canonical": false,
+    "published": false,
+    "final_canonical_build_rebind_required": true,
+    "reason": "The publication gate requires a canonical build with passed producer review statuses. Those statuses are embedded in transform metadata and change the physical asset hash. Rebuild and compare review-relevant content before final publication binding."
+  }
+}

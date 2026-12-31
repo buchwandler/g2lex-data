@@ -1,6 +1,6 @@
 # eSpeak provenance findings for Taskledger task-0027
 
-Status: evidence collection only. This is not a licensing approval or legal opinion.
+Status: user licensing review recorded for the current runtime identity; final candidate binding is still required. This is not a legal opinion.
 
 ## Candidate and runtime identity
 
@@ -18,4 +18,16 @@ The current notice describes the eSpeak-NG program and English rules license inf
 
 ## Required follow-up
 
-Before candidate freeze, the licensing reviewer must either provide the authoritative source/build provenance that maps the exact library and data hashes to their source and licensing notices, or determine that the current documented provenance and conditional attribution treatment are sufficient for review. Record the reviewer, date, exact artifact hashes, evidence, and disposition in a fresh candidate-specific approval record. Do not infer a source revision from the local source-tree name or version string.
+The user has now reviewed the Apache 2.0 license at the eSpeak-NG 1.52.0 tag and approved its use for the current runtime identity. Before publication, bind that decision to the completed final candidate and sidecar, record the reviewer name, and preserve the null runtime source-revision fields as a limitation. Do not infer a source revision from the local source-tree name or version string.
+
+
+## User licensing review evidence for Task-0027
+
+At 2026-12-30T20:03:31Z, the user confirmed that the generator runtime is eSpeak-NG 1.52, stated they reviewed the Apache license, and approved its use for this candidate. The cited license file is `https://github.com/espeak-ng/espeak-ng/blob/1.52.0/COPYING.APACHE`; it identifies Apache License 2.0. The upstream `1.52.0` tag resolves to commit `4870adfa25b1a32b4361592f1be8a40337c58d6c`.
+
+The review is recorded against the candidate runtime identity: engine version 1.52.0, runtime package 0.1.6, loader 0.2.4, library SHA-256 `b15ce0803b26254e8a0d088c6b9281a2637b2b02613147cc320cfdefaf2c3ccf`, data SHA-256 `4a02d358685aed4ac898f32c207f55499b3435fe94fa2932855225dad27e39af`, and stable identity SHA-256 `f02c6b66ed97c68ee706c4dd2fd2269b4c91dc289458e0a64b7200df2db90f1b`. The rebuilt transform report still has null `source_revision` and `upstream_revision`; the upstream tag reference is recorded as the user's provenance attestation, not as an independently verified binary build mapping. The runtime identity is unchanged from the current candidate. Rebind this decision to the completed final candidate manifest and sidecar before publication. Reviewer name was not provided in the conversation.
+
+
+## Final nonpublishing candidate binding
+
+The completed 0.9.22-minimum candidate has asset SHA-256 `812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda`, manifest SHA-256 `f0964a3e7546fa5b627ad8e35b1c4e66372d09eb5ff3c9374001f8ee8899f085`, and provenance sidecar SHA-256 `1af5d9c3154303df08fcb91fa71e404061fc73522e2bf002d4aa9a09b749b908`. The eSpeak runtime identity hashes remain the same as those approved above. The licensing decision is therefore applicable to the same runtime identity; the final approval record still needs these new candidate hashes and the reviewer name.
