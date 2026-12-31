@@ -1866,12 +1866,12 @@ kokorog2p_espeak_converter = "kokorog2p.phonemes.from_espeak"
 kokorog2p_frontend_profile = "hexgrad-misaki-v1"
 espeak_expected_version = "1.52.0.1"
 espeak_voice = "en-us"
-minimum_consumer_version = "0.9.21"
+minimum_consumer_version = "0.9.22"
 reviewed_exception_schema_version = 2
 reviewed_exceptions = [{ id = "unlived-lexical-token-v2", spelling = "unlived", kokoro_v1 = "ʌnlˈɪvd", scope = "lexical_token", selectors = [], evidence = "User confirmed the short-ɪ pronunciation for the sentence-context regressions unlived-former-life-he-unlived-his-former-life.wav (SHA-256 78c1b9a001953b4aed31c1d1ec635fb2fd405ed2361fe7a25c0d7fe463560367) and unlived-life-an-unlived-life.wav (SHA-256 fe08f493970b1bb488582b19838e47b29b8be27770a12a877adadbcbe7b23401); earlier standalone listening evidence is in g2lex_gold_expanded_replacement_brief.md.", review_status = "owner_confirmed_lexical_token_scope", overrides_exact_baseline = false }]
 generation_review_exclusions = { shtikels = "The pinned eSpeak-NG output spells out the initial letters S and H; do not publish without a supported lexical pronunciation.", cd52 = "The generated output contains multiple tokens, and KokoroG2P 0.9.21 rejects it as a model pronunciation. Exclude this generated entry and preserve fallback.", smsed = "The generated output contains multiple tokens, and KokoroG2P 0.9.21 rejects it as a model pronunciation. Preserve the existing baseline morphology result.", ussd = "The generated /ʌsd/ value is not verified for this initialism. Exclude it and preserve the existing baseline resolution.", dea = "The generated /di/ value is not verified for this initialism. Exclude it and preserve the existing baseline resolution.", aei = "The generated /ii/ value is not verified for this initialism. Exclude it and preserve the existing baseline resolution.", capablest = "The generated value disagrees with the source pronunciation evidence in the review sample. No per-entry pronunciation override is authorized, so exclude it.", "Łodz" = "KokoroG2P 0.9.21 rejects the input spelling containing Ł in English lexicon resolution, so the generated entry is unreachable. Exclude it." }
-quality_review_status = "candidate_quality_review_required"
-license_review_status = "candidate_license_review_required"
+quality_review_status = "quality_review_passed"
+license_review_status = "publication_review_approved"
 [[asset]]
 id = "en-gb:gold"
 language = "en-GB"

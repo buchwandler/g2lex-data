@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "recorded_at_utc": "2026-12-31T11:10:40Z",
+  "prior_user_handle": "holgern",
+  "status": "all_gates_passed_ready_to_merge",
+  "previous_rebind_attempt": {
+    "status": "invalidated",
+    "path": "build/release-review/task-0027-final-0.9.22/canonical/reports/review-rebind-attempt-invalidated.json",
+    "sha256": "62a5d62aedae8be27534096330ebd732aeda181f273cb2c7d8c74ec29da53bac"
+  },
+  "previously_reviewed_audio": {
+    "candidate_asset_sha256": "812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda",
+    "quality_packet_sha256": "7814859d790f9f46dc2aaf193adf2e12d81e4deeece9e94316e20a85b7f2fd62",
+    "audio_manifest_sha256": "714d1d36eed27d5ad84e963301281bf5c2dcb79232d84cbde84affef70f7e44b",
+    "user_disposition": "The earlier user disposition applies only to those exact audio bytes."
+  },
+  "final_canonical_candidate": {
+    "data_version": "task-0027-v2",
+    "asset_sha256": "6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff",
+    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
+    "manifest_sha256": "e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754",
+    "provenance_sidecar_sha256": "a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc",
+    "dataset_audit_sha256": "50b5cc2268e1d7afdc5d3753acda2c1cc17fe9f8c659a67474bf1a23eb9001d5",
+    "quality_packet_sha256": "4e78e91afa4e93449a73088e805b3bdb9fe0f3f81879a1e49c5c9c2608b1bd5e",
+    "corrected_audio_manifest_sha256": "a84ce7a90c6e1db60fa85492e567fd817277bb17a239dfde920d7729a09dc98e",
+    "completed_audio_review_worksheet_sha256": "5c0d060d802432a5f95b3b351285266d65675e28e3c41a363de8bb71cc1cf9f5",
+    "consumer_wheel_sha256": "1cfc17e455b84cfb5afd1ee20a2c1c64705f88f9e900f5b283a673914a956fbe"
+  },
+  "listening_disposition": {
+    "status": "listening_review_passed",
+    "reviewer": "holgern",
+    "clips_approved": 253,
+    "clips_rejected": 0,
+    "evidence_path": "docs/en-us-gold-expansion/listening-dispositions-task-0027-corrected-audio.json"
+  },
+  "verification": {
+    "runtime": "PyKokoro 0.10.16, KokoroG2P 0.9.22, Lexphon 0.2.6, af_heart, v1.0 fp32, CPU, speed 1.0, random seed 0",
+    "prepared_g2p_output_rows": 253,
+    "prepared_g2p_output_mismatches": 0,
+    "corrected_audio_files_hash_verified": 253,
+    "corrected_audio_hashes_different_from_previously_reviewed": 253,
+    "previous_manifest_phoneme_output_mismatches": 11
+  },
+  "gate_status": {
+    "pronunciation_quality": "passed; owner holgern approved the full packet including the 50 text-only regression cases",
+    "listening": "passed; owner holgern approved all 253 corrected clips",
+    "licensing": "passed; owner holgern reviewed and approved the eSpeak-NG runtime identity, bound in licensing-attribution-review-v2.md",
+    "owner_publication": "passed; owner holgern directed finalization for release under handle holgern",
+    "published": false
+  },
+  "next_action": "All four exact-artifact gates pass and the release gate verifies the current candidate. The release is ready to merge. After merge, run the public-catalog publication and verify a clean install and the v1 upgrade against the regression fixture."
+}
