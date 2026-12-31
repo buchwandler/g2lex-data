@@ -215,6 +215,7 @@ jobs:
           repository: buchwandler/kokorog2p
           ref: ${{ inputs.consumer_ref }}
           path: kokorog2p
+          fetch-depth: 0
       - name: Install consumer_ref KokoroG2P as the active package
         working-directory: g2lex-data
         run: pip install --no-deps ../kokorog2p
