@@ -15,6 +15,9 @@ DIST_DIR = ROOT / "dist"
 
 REPORT_DIR = BUILD_DIR / "reports"
 
+AUDIT_REPORT_FILENAME = "en-us-gold-expanded-v2-dataset-audit.json"
+AUDIT_REPORT_RELATIVE_PATH = Path("build/reports") / AUDIT_REPORT_FILENAME
+
 
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()

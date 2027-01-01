@@ -266,19 +266,28 @@ jobs:
           DataStore().install(artifact)
           print("installed exact candidate", manifest["asset"]["sha256"])
           PY
+      - name: Resolve canonical audit report path
+        working-directory: g2lex-data
+        run: |
+          AUDIT_REPORT="$(python -c 'from g2lex_data.common import AUDIT_REPORT_RELATIVE_PATH; print(AUDIT_REPORT_RELATIVE_PATH.as_posix())')"
+          echo "AUDIT_REPORT=$AUDIT_REPORT" >> "$GITHUB_ENV"
       - name: Audit exact candidate and prepare review packet
         working-directory: g2lex-data
-        run: >-
-          python -m g2lex_data.gold_expanded_audit
-          --baseline build/assets/g2lex-en-us-gold.g2lex
-          --previous "build/previous/g2lex-en-us-gold-expanded-${PREVIOUS_VERSION}.g2lex"
-          --candidate build/assets/g2lex-en-us-gold-expanded.g2lex
-          --transform-report build/reports/en-us-gold-expanded.transform-report.json
-          --sidecar build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
-          --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json
-          --consumer-root ../kokorog2p
-          --report /tmp/audit-validation.json
-          --review-packet /tmp/packet-validation.json
+        run: |
+          mkdir -p "$(dirname "$AUDIT_REPORT")"
+          python -m g2lex_data.gold_expanded_audit \
+            --baseline build/assets/g2lex-en-us-gold.g2lex \
+            --previous "build/previous/g2lex-en-us-gold-expanded-${PREVIOUS_VERSION}.g2lex" \
+            --candidate build/assets/g2lex-en-us-gold-expanded.g2lex \
+            --transform-report build/reports/en-us-gold-expanded.transform-report.json \
+            --sidecar build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz \
+            --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json \
+            --consumer-root ../kokorog2p \
+            --report "$AUDIT_REPORT" \
+            --review-packet /tmp/packet-validation.json
+          test -s "$AUDIT_REPORT"
+          python -m json.tool "$AUDIT_REPORT" >/dev/null
+          sha256sum "$AUDIT_REPORT"
       - uses: actions/upload-artifact@v4
         with:
           name: en-us-gold-expanded-v2-candidate-${{ inputs.data_version }}
@@ -288,7 +297,9 @@ jobs:
             g2lex-data/build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
             g2lex-data/build/manifests/g2lex-en-us-gold-expanded.manifest.json
             g2lex-data/build/reports/en-us-gold-expanded.transform-report.json
-            g2lex-data/docs/en-us-gold-expansion/dataset-audit-v2.json
+            g2lex-data/LICENSE
+            g2lex-data/docs/en-us-gold-expansion/ATTRIBUTION.md
+            g2lex-data/${{ env.AUDIT_REPORT }}
             g2lex-data/docs/en-us-gold-expansion/quality-sample-v2.json
             g2lex-data/docs/en-us-gold-expansion/release-approvals-v2.json
             g2lex-data/docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md
@@ -298,6 +309,13 @@ jobs:
             g2lex-data/docs/en-us-gold-expansion/release-gates-v2.md
             g2lex-data/docs/en-us-gold-expansion/quality-review-v2.md
           if-no-files-found: error
+      - name: Preflight release inputs
+        if: ${{ inputs.publish }}
+        working-directory: g2lex-data
+        run: |
+          test -s "$AUDIT_REPORT"
+          python -m json.tool "$AUDIT_REPORT" >/dev/null
+          sha256sum "$AUDIT_REPORT"
       - name: Assemble approved release without rebuilding
         if: ${{ inputs.publish }}
         working-directory: g2lex-data

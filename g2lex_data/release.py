@@ -7,6 +7,8 @@ from .build import build
 from .catalog import _data_tag, build_catalog
 from .common import (
     ASSET_DIR,
+    AUDIT_REPORT_FILENAME,
+    AUDIT_REPORT_RELATIVE_PATH,
     CATALOG_PATH,
     DIST_DIR,
     MANIFEST_DIR,
@@ -74,13 +76,65 @@ def _release_notice_files(record: AssetConfig) -> tuple[Path, ...]:
             ROOT / "docs/en-us-gold-expansion/migration-v2.md",
             ROOT / "docs/en-us-gold-expansion/release-gates-v2.md",
             ROOT / "docs/en-us-gold-expansion/quality-review-v2.md",
-            REPORT_DIR / "en-us-gold-expanded-v2-dataset-audit.json",
+            ROOT / AUDIT_REPORT_RELATIVE_PATH,
         )
     return (
         ROOT / "LICENSE",
         ROOT / "docs/en-us-gold-expansion/ATTRIBUTION.md",
         ROOT / "docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded.md",
     )
+def _preflight_release_inputs(records: tuple[AssetConfig, ...]) -> None:
+    required: list[Path] = []
+    for record in records:
+        required.extend(_release_notice_files(record))
+    missing = [
+        path for path in required if not path.is_file() or path.stat().st_size == 0
+    ]
+    if missing:
+        raise FileNotFoundError(
+            "release preflight missing required inputs: "
+            + ", ".join(str(path) for path in missing)
+        )
+    for record in records:
+        if (
+            record.id != "en-us:gold-expanded"
+            or record.transform != "en-us-gold-espeak-expansion-v2"
+        ):
+            continue
+        audit_path = ROOT / AUDIT_REPORT_RELATIVE_PATH
+        try:
+            audit = read_json(audit_path)
+        except (ValueError, TypeError) as error:
+            raise ValueError(
+                f"release preflight audit report is not valid JSON: {audit_path}: {error}"
+            ) from error
+        manifest_path = MANIFEST_DIR / record.manifest_name
+        manifest = read_json(manifest_path)
+        asset = manifest.get("asset")
+        sidecars = manifest.get("sidecars")
+        sidecar = (
+            sidecars.get("pronunciation-provenance")
+            if isinstance(sidecars, dict)
+            else None
+        )
+        candidate = audit.get("candidate")
+        audit_manifest = audit.get("manifest")
+        audit_sidecar = audit.get("sidecar")
+        if not (
+            isinstance(asset, dict)
+            and isinstance(sidecar, dict)
+            and isinstance(candidate, dict)
+            and isinstance(audit_manifest, dict)
+            and isinstance(audit_sidecar, dict)
+            and candidate.get("asset_sha256") == asset.get("sha256")
+            and audit_manifest.get("sha256") == sha256_file(manifest_path)
+            and audit_sidecar.get("sha256") == sidecar.get("sha256")
+        ):
+            raise ValueError(
+                "release preflight audit report is not bound to the exact candidate: "
+                f"{audit_path}"
+            )
+
 
 
 def prepare_release(
@@ -100,6 +154,7 @@ def prepare_release(
     if release_dir.exists():
         raise FileExistsError(f"immutable release already exists: {release_dir}")
     _require_canonical_manifests(records)
+    _preflight_release_inputs(records)
 
     if from_build:
         validate_prebuilt_set(ids=ids, data_version=version)
@@ -335,6 +390,20 @@ def prepare_release(
     staged_provenance_sidecars = {path.name for path in staging_dir.glob("*.jsonl.gz")}
     if staged_provenance_sidecars != expected_provenance_sidecar_files:
         raise ValueError("release provenance sidecar inventory does not match manifests")
+    if any(
+        record.id == "en-us:gold-expanded"
+        and record.transform == "en-us-gold-espeak-expansion-v2"
+        for record in records
+    ):
+        if AUDIT_REPORT_FILENAME not in staged_files:
+            raise ValueError("release inventory is missing the canonical audit report")
+        audit_source = ROOT / AUDIT_REPORT_RELATIVE_PATH
+        audit_entry = staged_files[AUDIT_REPORT_FILENAME]
+        if (
+            audit_entry["sha256"] != sha256_file(audit_source)
+            or audit_entry["size"] != audit_source.stat().st_size
+        ):
+            raise ValueError("release inventory audit report binding mismatch")
     resolver_index_count = len(shared_rules_by_id)
     resolver_index_total_size = sum(int(item["size"]) for item in shared_rules_by_id.values())
     resolver_index_total_profiles = 0
