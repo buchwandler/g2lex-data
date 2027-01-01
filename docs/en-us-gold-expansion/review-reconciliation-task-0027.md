@@ -6,7 +6,7 @@ The status-bearing canonical candidate is `task-0027-v2`:
 
 - Asset SHA-256: `6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff`
 - Logical asset SHA-256: `625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1`
-- Manifest SHA-256: `e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754`
+- Manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
 - Dataset audit SHA-256: `50b5cc2268e1d7afdc5d3753acda2c1cc17fe9f8c659a67474bf1a23eb9001d5`
 
@@ -24,7 +24,7 @@ The earlier packet and rebind attempt are retained under `build/release-review/t
 
 ## Separate gates and PR readiness
 
-- Pronunciation quality: passed. Owner `holgern` approved the full packet including the 50 text-only regression cases, bound to packet SHA-256 `735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540`.
+- Pronunciation quality: passed. Owner `holgern` approved the full packet including the 50 text-only regression cases, bound to packet SHA-256 `6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee`.
 - Listening: passed for all 253 corrected clips, reviewed by `holgern` and bound to the exact render manifest and WAV hashes.
 - Licensing: the owner reviewed the eSpeak-NG 1.52.0 Apache license file and approved use for the recorded runtime identity. `licensing-attribution-review-v2.md` binds that disposition to the current canonical candidate while retaining the source-revision limitation.
 - Owner publication: passed. Owner `holgern` directed finalization for release under GitHub handle `holgern`. All four gates are bound to the current candidate in `release-approvals-v2.json`.

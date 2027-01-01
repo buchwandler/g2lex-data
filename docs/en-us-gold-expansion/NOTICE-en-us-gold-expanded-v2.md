@@ -8,7 +8,7 @@ This notice records the intended licensing and attribution terms for the canonic
 - Generated-only asset: `g2lex-en-us-gold-expanded.g2lex`
 - Asset SHA-256: `6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
-- Manifest SHA-256: `e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754`
+- Manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
 - Contract: layered asset contract v2, `kokoro-v1`, minimum KokoroG2P version `0.9.22`
 - Baseline: separate `en-us:gold`, 356,764 typed entries, logical SHA-256 `8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7`
 - Candidate logical asset SHA-256: `625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1`
@@ -51,6 +51,6 @@ No endorsement by English Wiktionary contributors, Wikimedia, Kaikki, Wiktextrac
 
 ## Quality and publication status
 
-The corrected exact-stack quality packet is SHA-256 `735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540`. Its audio manifest is SHA-256 `14f8e2450a1dc09e5814c3c9e3afe123de5908aa847885eb7dbc5f2ddab70193`; all 253 rendered phoneme strings match the exact prepared-G2P outputs, and every corrected WAV hash was verified. The owner, `holgern`, approved all 253 corrected clips (listening) and approved pronunciation quality for the full packet including the 50 text-only regression cases. The prior listening decision on different audio did not transfer and was superseded by the corrected review. All four exact-artifact gates are recorded in `release-approvals-v2.json`.
+The corrected exact-stack quality packet is SHA-256 `6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee`. Its audio manifest is SHA-256 `14f8e2450a1dc09e5814c3c9e3afe123de5908aa847885eb7dbc5f2ddab70193`; all 253 rendered phoneme strings match the exact prepared-G2P outputs, and every corrected WAV hash was verified. The owner, `holgern`, approved all 253 corrected clips (listening) and approved pronunciation quality for the full packet including the 50 text-only regression cases. The prior listening decision on different audio did not transfer and was superseded by the corrected review. All four exact-artifact gates are recorded in `release-approvals-v2.json`.
 
 The `unlived` exception remains an owner-confirmed lexical-token exception for standalone and sentence contexts. It does not override an exact baseline entry. The historical `data-2026.12.24` release remains immutable. No publication under the public ID is authorized until every final exact-artifact gate passes and the owner separately approves publication.

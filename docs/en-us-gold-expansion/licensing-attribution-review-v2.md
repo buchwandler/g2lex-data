@@ -6,9 +6,9 @@
 - Candidate asset SHA-256: `6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff`
 - Candidate logical SHA-256: `625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
-- Candidate manifest SHA-256: `e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754`
-- Candidate dataset audit SHA-256: `8e7e443ed1e262593577f128cbd088aeeb884ce28db01240adb3e847d75a4cd8`
-- Corrected quality packet SHA-256: `735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540`
+- Candidate manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
+- Candidate dataset audit SHA-256: `b26d18b6a75ab393c94d81dfaa8d78706ec16359ab079ba6d89648e32b4213f9`
+- Corrected quality packet SHA-256: `6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee`
 
 This review record is candidate-specific. Its hashes must be refreshed if any bound artifact changes. No approval from the v1 run or other release is inherited.
 
