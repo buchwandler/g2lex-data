@@ -906,7 +906,7 @@
   ],
   "manifest": {
     "path": "g2lex-en-us-gold-expanded.manifest.json",
-    "sha256": "e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754"
+    "sha256": "8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce"
   },
   "morphology_reachability": {
     "baseline_asset": {
@@ -3306,10 +3306,25 @@
     }
   ],
   "review_packet": {
+    "corrected_audio_manifest_sha256": "d17559f9c62938c1cdbd588bee8316564b6b14f9e699581cd55175d9dc40c243",
     "path": "docs/en-us-gold-expansion/quality-sample-v2.json",
+    "quality_packet_sha256": "6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee",
     "regression_sentence_context_count": 3,
     "required_regression_case_count": 50,
+    "review_correction": {
+      "listening_decision": "Owner holgern approved all 253 corrected clips in chat on 2026-12-31 (see listening-dispositions-task-0027-corrected-audio.json).",
+      "prepared_g2p_output_matches": 253,
+      "prepared_g2p_output_mismatches": 0,
+      "previous_packet_invalidated_for_final_listening_binding": true,
+      "previous_user_decision_remains_scoped_to": "The audio bytes in the previous candidate packet only.",
+      "quality_decision": "Owner holgern approved pronunciation quality for the full packet including the 50 required regression cases in chat on 2026-12-31.",
+      "reason": "The prior 253-item audio manifest was not produced by the exact prepared-G2P path for KokoroG2P 0.9.22 and PyKokoro 0.10.16. The corrected render uses those exact versions, Lexphon 0.2.6, the canonical candidate, and the pinned voice/model profile. All 253 WAV hashes differ from the previously reviewed packet.",
+      "status": "corrected_audio_and_quality_reviewed"
+    },
+    "review_sample_source_asset_sha256": "812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda",
+    "review_sample_source_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
     "review_status": "reviewed",
+    "reviewer": "holgern",
     "sampling": {
       "frame_counts_by_stratum": {
         "long_9_plus": 93844,
@@ -3335,22 +3350,7 @@
       }
     },
     "sentence_context_count": 53,
-    "stratified_sentence_context_count": 50,
-    "quality_packet_sha256": "735d9066fe578b6e21a49a64af3f0cd53b73757872c72195ff9be55db6e5d540",
-    "corrected_audio_manifest_sha256": "14f8e2450a1dc09e5814c3c9e3afe123de5908aa847885eb7dbc5f2ddab70193",
-    "review_sample_source_asset_sha256": "812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda",
-    "review_sample_source_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
-    "review_correction": {
-      "status": "corrected_audio_and_quality_reviewed",
-      "previous_packet_invalidated_for_final_listening_binding": true,
-      "reason": "The prior 253-item audio manifest was not produced by the exact prepared-G2P path for KokoroG2P 0.9.22 and PyKokoro 0.10.16. The corrected render uses those exact versions, Lexphon 0.2.6, the canonical candidate, and the pinned voice/model profile. All 253 WAV hashes differ from the previously reviewed packet.",
-      "previous_user_decision_remains_scoped_to": "The audio bytes in the previous candidate packet only.",
-      "prepared_g2p_output_matches": 253,
-      "prepared_g2p_output_mismatches": 0,
-      "listening_decision": "Owner holgern approved all 253 corrected clips in chat on 2026-12-31 (see listening-dispositions-task-0027-corrected-audio.json).",
-      "quality_decision": "Owner holgern approved pronunciation quality for the full packet including the 50 required regression cases in chat on 2026-12-31."
-    },
-    "reviewer": "holgern"
+    "stratified_sentence_context_count": 50
   },
   "reviewed_exception_contract": {
     "records": [

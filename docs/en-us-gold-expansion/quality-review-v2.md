@@ -5,7 +5,7 @@ The current review packet is `quality-sample-v2.json`, bound to the canonical `t
 ## Candidate binding
 
 - Asset SHA-256: `6693522bc11beb0054e8ed417987397a2e46ccda1a798597d1f7de72bc4ccbda`
-- Manifest SHA-256: `e149bff49f6c1c3578f1b348e9adf03f599855476257cb51cba1645696812754`
+- Manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
 - Quality packet SHA-256: `4e78e91afa4e93449a73088e805b3bdb9fe0f3f81879a1e49c5c9c2608b1bd5e`
 - Dataset audit SHA-256: `50b5cc2268e1d7afdc5d3753acda2c1cc17fe9f8c659a67474bf1a23eb9001d5`

@@ -687,7 +687,9 @@ def _build_source_record(
         "license_expression": record.license_expression,
         "license_url": record.license_url,
         "attribution": record.attribution,
-        "resolved": source_metadata,
+        "resolved": {
+            key: value for key, value in source_metadata.items() if key != "path"
+        },
     }
     if record.source_provider == "lexhint":
         transform_inputs = record.transform_inputs or {}
