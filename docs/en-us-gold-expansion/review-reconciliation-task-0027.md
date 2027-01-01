@@ -8,7 +8,7 @@ The status-bearing canonical candidate is `task-0027-v2`:
 - Logical asset SHA-256: `625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1`
 - Manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
-- Dataset audit SHA-256: `50b5cc2268e1d7afdc5d3753acda2c1cc17fe9f8c659a67474bf1a23eb9001d5`
+- Dataset audit SHA-256: `a86b1bd4ecf4c4c6c82669ca8343c908addb943e59c8644f2700c818cdc3a1ec`
 
 The user's earlier review and finalization statement were recorded against the earlier noncanonical asset `812939ef6b3305cc33843c4353e15314c29627da1a798597d1f7de72bc4ccbda`, manifest `f0964a3e7546fa5b627ad8e35b1c4e66372d09eb5ff3c9374001f8ee8899f085`, and sidecar `1af5d9c3154303df08fcb91fa71e404061fc73522e2bf002d4aa9a09b749b908`. The canonical candidate has the same logical asset hash, but exact-hash release records must bind the canonical files.
 

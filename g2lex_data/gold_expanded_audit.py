@@ -15,7 +15,7 @@ from typing import Any
 
 import g2lex
 
-from .common import sha256_file
+from .common import AUDIT_REPORT_RELATIVE_PATH, sha256_file
 from .transforms.common import normalize_key
 
 SAMPLE_POLICY = "sha256-stratified-v2"
@@ -1176,7 +1176,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sidecar", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--consumer-root", type=Path)
-    parser.add_argument("--report", type=Path, required=True)
+    parser.add_argument("--report", type=Path, default=AUDIT_REPORT_RELATIVE_PATH)
     parser.add_argument("--review-packet", type=Path, required=True)
     args = parser.parse_args(argv)
     report, packet = run_audit(

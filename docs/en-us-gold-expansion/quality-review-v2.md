@@ -8,7 +8,7 @@ The current review packet is `quality-sample-v2.json`, bound to the canonical `t
 - Manifest SHA-256: `8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce`
 - Provenance sidecar SHA-256: `a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc`
 - Quality packet SHA-256: `4e78e91afa4e93449a73088e805b3bdb9fe0f3f81879a1e49c5c9c2608b1bd5e`
-- Dataset audit SHA-256: `50b5cc2268e1d7afdc5d3753acda2c1cc17fe9f8c659a67474bf1a23eb9001d5`
+- Dataset audit SHA-256: `a86b1bd4ecf4c4c6c82669ca8343c908addb943e59c8644f2700c818cdc3a1ec`
 
 ## Review contents
 
