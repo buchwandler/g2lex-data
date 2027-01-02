@@ -348,3 +348,32 @@ def test_reviewed_exception_contract_keeps_unlived_scope() -> None:
     assert record_payload["kokoro_v1"] == "ʌnlˈɪvd"
     assert record_payload["scope"] == "lexical_token"
     assert record_payload["overrides_exact_baseline"] is False
+
+
+def test_volatile_source_resolution_metadata_does_not_change_licensing_identity(
+    tmp_path: Path,
+) -> None:
+    root, manifest_path, asset_path, _approvals_path, _approvals = _schema_v2_fixture(tmp_path)
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["source"]["resolved"] = {
+        "provider": "lexhint",
+        "dataset_version": "2026.09.09",
+        "schema_version": "10",
+        "sqlite_sha256": "e" * 64,
+        "sqlite_size": 123,
+    }
+    _write_json(manifest_path, manifest)
+    from g2lex_data.release_gates import semantic_identity_for_manifest
+
+    baseline = semantic_identity_for_manifest(
+        manifest, root=root, manifest_path=manifest_path, asset_path=asset_path
+    )
+
+    manifest["source"]["resolved"]["release_published_at"] = "2026-09-09T16:36:03Z"
+    manifest["source"]["resolved"]["path"] = "lexhint.sqlite3"
+    _write_json(manifest_path, manifest)
+    updated = semantic_identity_for_manifest(
+        manifest, root=root, manifest_path=manifest_path, asset_path=asset_path
+    )
+    assert updated["licensing_sha256"] == baseline["licensing_sha256"]
+    assert updated["semantic_identity_sha256"] == baseline["semantic_identity_sha256"]

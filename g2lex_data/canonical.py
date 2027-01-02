@@ -410,7 +410,35 @@ def canonical_licensing_document(
                 source_value[key] = source[key]
         resolved = source.get("resolved")
         if isinstance(resolved, Mapping):
-            source_value["resolved"] = canonical_source_metadata(resolved)
+            # Keep exact source/license/provenance pins. Host paths, publication
+            # timestamps and other build-location metadata never identify
+            # licensing semantics and may legitimately differ between builds.
+            stable_resolved_fields = (
+                "provider",
+                "language",
+                "source_variant",
+                "variant",
+                "dataset_version",
+                "schema_version",
+                "release_tag",
+                "release_asset_sha256",
+                "asset",
+                "wiktionary_edition",
+                "metadata_language",
+                "sqlite_sha256",
+                "sqlite_size",
+                "sha256",
+                "size",
+                "lexhint_version",
+                "artifact_builder_version",
+                "include_neutral",
+                "locale",
+            )
+            source_value["resolved"] = {
+                key: resolved[key]
+                for key in stable_resolved_fields
+                if key in resolved
+            }
     transform = manifest.get("transform")
     licensing_transform: dict[str, Any] = {}
     if isinstance(transform, Mapping):
