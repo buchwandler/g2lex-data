@@ -7,6 +7,7 @@ from pathlib import Path
 import g2lex
 
 from g2lex_data.build import _g2lex_version
+from g2lex_data.canonical import canonical_generator_metadata
 from g2lex_data.espeak import EspeakBackend
 from g2lex_data.inventory import build_word_inventory
 from g2lex_data.transforms.espeak import generate_espeak_pair
@@ -46,6 +47,16 @@ def main(argv: list[str] | None = None) -> int:
     normal_path = args.output_dir / f"g2lex-{args.locale}-espeak.g2lex"
     piper_path = args.output_dir / f"g2lex-{args.locale}-espeak-piper.g2lex"
     report_path = args.output_dir / f"{args.locale}-espeak-report.json"
+    sanitized_generator = canonical_generator_metadata(pair.shared_report["generator"])
+    normal_report = {
+        **pair.normal_report,
+        "generator": canonical_generator_metadata(pair.normal_report["generator"]),
+    }
+    piper_report = {
+        **pair.piper_report,
+        "generator": canonical_generator_metadata(pair.piper_report["generator"]),
+    }
+    shared_report = {**pair.shared_report, "generator": sanitized_generator}
     for path, entries, name, encoding in (
         (normal_path, pair.normal_entries, "espeak", "ipa"),
         (piper_path, pair.piper_entries, "espeak-piper", "espeak-ipa3"),
@@ -67,7 +78,7 @@ def main(argv: list[str] | None = None) -> int:
                 "phoneme_encoding": encoding,
                 "source_ids": list(inventory.source_ids),
                 "word_inventory": pair.shared_report["word_inventory"],
-                "transform": pair.normal_report if name == "espeak" else pair.piper_report,
+                "transform": normal_report if name == "espeak" else piper_report,
                 "g2lex_version": _g2lex_version(),
                 "piper_version": args.piper_version,
             },
@@ -77,9 +88,9 @@ def main(argv: list[str] | None = None) -> int:
         if tuple(normal.keys()) != tuple(piper.keys()):
             raise ValueError("generated pair has different key inventories")
     report = {
-        **pair.shared_report,
-        "normal": pair.normal_report,
-        "piper": {**pair.piper_report, "piper_version": args.piper_version},
+        **shared_report,
+        "normal": normal_report,
+        "piper": {**piper_report, "piper_version": args.piper_version},
         "outputs": [normal_path.name, piper_path.name],
     }
     report_path.write_text(

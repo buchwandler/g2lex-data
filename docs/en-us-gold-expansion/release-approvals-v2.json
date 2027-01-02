@@ -1,16 +1,20 @@
 {
-  "artifact_binding": {
-    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
-    "asset_sha256": "6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff",
-    "baseline_logical_sha256": "8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7",
-    "dataset_audit_sha256": "a86b1bd4ecf4c4c6c82669ca8343c908addb943e59c8644f2700c818cdc3a1ec",
-    "licensing_review_sha256": "5346792a695d3d5c3676e074e3df6b88d8161561a906e2c8b4b8c1bd79953101",
-    "manifest_sha256": "8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce",
-    "notice_sha256": "d5699c9d7c409f311f8ac9560410824bde734d47cfc0dc57ba1c9e999e9027b9",
-    "provenance_sidecar_sha256": "a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc",
-    "quality_packet_sha256": "6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee"
-  },
   "dataset_id": "en-us:gold-expanded",
+  "migration": {
+    "from_schema_version": 1,
+    "legacy_artifact_binding": {
+      "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
+      "asset_sha256": "6693522bc11beb0054e8ed417987397a2e46ccda53c39bea6e58b2d519967cff",
+      "baseline_logical_sha256": "8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7",
+      "dataset_audit_sha256": "a86b1bd4ecf4c4c6c82669ca8343c908addb943e59c8644f2700c818cdc3a1ec",
+      "licensing_review_sha256": "5346792a695d3d5c3676e074e3df6b88d8161561a906e2c8b4b8c1bd79953101",
+      "manifest_sha256": "8a167e3077e35cdc1f1bcd7781ffa712da6b1a44eba50d506a496298a27a62ce",
+      "notice_sha256": "d5699c9d7c409f311f8ac9560410824bde734d47cfc0dc57ba1c9e999e9027b9",
+      "provenance_sidecar_sha256": "a3261a11f536e012646b3b8035330a32eb1f92c993bd181f0c885f41db6517fc",
+      "quality_packet_sha256": "6405af19287571b2b208d5332a228b1f4892da3207e421d37d1c8264460d34ee"
+    },
+    "preserved_human_reviews": true
+  },
   "reviews": {
     "licensing": {
       "evidence": "Owner holgern reviewed the eSpeak-NG 1.52.0 Apache license (COPYING.APACHE at tag 1.52.0, commit 4870adfa25b1a32b4361592f1be8a40337c58d6c) and approved its use for the recorded runtime identity (library b15ce0803b26254e8a0d088c6b9281a2637b2b02613147cc320cfdefaf2c3ccf, data 4a02d358685aed4ac898f32c207f55499b3435fe94fa2932855225dad27e39af). See licensing-attribution-review-v2.md; source-revision mapping remains null by design.",
@@ -37,5 +41,17 @@
       "status": "quality_review_passed"
     }
   },
-  "schema_version": 1
+  "schema_id": "g2lex-data.en-us-gold-expanded.release-approval.v2",
+  "schema_version": 2,
+  "semantic_binding": {
+    "asset_logical_sha256": "625ac27624ec153ba98cf9a3d431e178c4d7738dc51e0b14b7030e04c321d5e1",
+    "audit_accounting_sha256": "ee441ef1f0392a3f65e36164021d5ecb3bb5cbb86b27a33ee4238f1c78681f4c",
+    "baseline_logical_sha256": "8ebc79ccc23ea26eb93761073ec4d2e6120161cb43b63ca45ad3e62e824f45b7",
+    "licensing_sha256": "d43f4ca1b25019247b9f404cb27447979d968654a85b8e3177490b88d3c1939a",
+    "listening_review_sha256": "c895aa86aaca916efc147e050312feb8bda73bb0d1e1b7392209ede08d396a79",
+    "pronunciation_review_sha256": "c7cc1555f2009f7d1c54f54493d57f6dcbb720f1eed37d1c520a7b7cc115c1ac",
+    "provenance_sha256": "975d6fa1f297e886a9e0d303eb38612293d6e56e59c3bc737110bcffcc4332c1",
+    "semantic_identity_sha256": "e69be0955e795255231c317c5ec38673a674a3cced573d9e00a9634a0a5d3f3f",
+    "transform_configuration_sha256": "f62ed29920bfc3fe8f0fb0488b2b14542a4d1f58d019f7aa659b8f8906985762"
+  }
 }

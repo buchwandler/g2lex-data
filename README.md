@@ -117,6 +117,21 @@ python -m g2lex_data release --data-version 2026.09.12 --from-build
 The parity command accepts either a KokoroG2P checkout root or its
 `kokorog2p/lexicons/data` directory. Normal builds never import KokoroG2P.
 
+## Candidate and publication lifecycle
+
+Candidate generation and publication are separate workflows:
+
+- `.github/workflows/candidate.yml` builds the static and sharded eSpeak partitions, merges the complete `build/` directory, runs the exact-candidate audit without overwriting reviewed documents, and uploads a deterministic SHA-256 `candidate-inventory.json` with the complete build tree and required review artifacts (30-day retention). The inventory binds source commit, data version, pinned consumer commit and workflow run ID.
+- `.github/workflows/release.yml` accepts an explicit candidate run ID and data version, downloads artifacts from that exact run, verifies the inventory, manifests, sidecars and approvals, and runs `g2lex-data release --data-version VERSION --from-build`. It never rebuilds datasets or regenerates the reviewed audit. The immutable GitHub release is created only after all checks pass, and the catalog is refreshed only after the release succeeds.
+
+Useful commands:
+
+```bash
+g2lex-data candidate-inventory --data-version VERSION --source-commit SHA --consumer-commit SHA --workflow-run-id ID --output candidate-inventory.json
+g2lex-data verify-candidate --inventory candidate-inventory.json --data-version VERSION
+g2lex-data migrate-approvals --root . --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json --asset build/assets/g2lex-en-us-gold-expanded.g2lex
+```
+
 ## Immutable releases
 
 Data versions are independent from the Python package version. A release such as

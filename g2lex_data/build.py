@@ -15,6 +15,7 @@ except ImportError:
 import g2lex
 
 from . import __version__
+from .canonical import canonical_generator_metadata, canonical_source_metadata
 from .capabilities import (
     NO_RESOLVABLE_AMBIGUITIES,
     NO_SENSE_LINKED_MAPPING,
@@ -687,9 +688,7 @@ def _build_source_record(
         "license_expression": record.license_expression,
         "license_url": record.license_url,
         "attribution": record.attribution,
-        "resolved": {
-            key: value for key, value in source_metadata.items() if key != "path"
-        },
+        "resolved": canonical_source_metadata(source_metadata),
     }
     if record.source_provider == "lexhint":
         transform_inputs = record.transform_inputs or {}
@@ -828,9 +827,15 @@ def _write_espeak_variant(
     source_paths: dict[str, Path],
     data_version: str,
 ) -> dict[str, object]:
+    variant_report = pair.normal_report if record.name == "espeak" else pair.piper_report
+    sanitized_generator = canonical_generator_metadata(pair.shared_report["generator"])
+    sanitized_variant = dict(variant_report)
+    if isinstance(sanitized_variant.get("generator"), dict):
+        sanitized_variant["generator"] = canonical_generator_metadata(sanitized_variant["generator"])
     report = {
         **pair.shared_report,
-        "variant": pair.normal_report if record.name == "espeak" else pair.piper_report,
+        "generator": sanitized_generator,
+        "variant": sanitized_variant,
     }
     ASSET_DIR.mkdir(parents=True, exist_ok=True)
     MANIFEST_DIR.mkdir(parents=True, exist_ok=True)
@@ -880,7 +885,7 @@ def _write_espeak_variant(
             json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
             encoding="utf-8",
         )
-        transform_inputs = {**inputs, "generator": pair.shared_report["generator"]}
+        transform_inputs = {**inputs, "generator": sanitized_generator}
         transform_result = TransformResult(
             input_path,
             "json-map",
@@ -984,10 +989,12 @@ def _write_espeak_variant(
         "license_expression": record.license_expression,
         "license_url": record.license_url,
         "attribution": record.attribution,
-        "resolved": {
-            "source_ids": list(record.source_ids),
-            "source_paths": {key: str(value) for key, value in source_paths.items()},
-        },
+        "resolved": canonical_source_metadata(
+            {
+                "source_ids": list(record.source_ids),
+                "source_paths": {key: str(value) for key, value in source_paths.items()},
+            }
+        ),
     }
     manifest = {
         "manifest_version": MANIFEST_SCHEMA_VERSION,

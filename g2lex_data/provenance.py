@@ -62,6 +62,13 @@ def bind_jsonl_gzip_sidecar(
     }
 
 
+_VERIFIED_SIDECAR_CACHE: dict[tuple[object, ...], dict[str, object]] = {}
+
+
+def clear_sidecar_verification_cache() -> None:
+    _VERIFIED_SIDECAR_CACHE.clear()
+
+
 def verify_bound_jsonl_gzip_sidecar(
     path: Path,
     descriptor: dict[str, Any],
@@ -79,8 +86,21 @@ def verify_bound_jsonl_gzip_sidecar(
         raise ValueError("unsupported provenance sidecar schema")
     if path.stat().st_size != descriptor.get("size"):
         raise ValueError("provenance sidecar size mismatch")
-    if sha256_file(path) != descriptor.get("sha256"):
+    actual_sha256 = sha256_file(path)
+    if actual_sha256 != descriptor.get("sha256"):
         raise ValueError("provenance sidecar SHA-256 mismatch")
+    cache_key = (
+        str(path.resolve()),
+        actual_sha256,
+        descriptor.get("record_count"),
+        descriptor.get("pronunciation_coverage_count"),
+        asset_id,
+        asset_name,
+        asset_sha256,
+    )
+    cached = _VERIFIED_SIDECAR_CACHE.get(cache_key)
+    if cached is not None:
+        return dict(cached)
 
     records = 0
     coverage = 0
@@ -168,7 +188,7 @@ def verify_bound_jsonl_gzip_sidecar(
             raise ValueError(f"provenance sidecar header {field} mismatch")
         if descriptor.get(field) is not None and descriptor[field] != actual:
             raise ValueError(f"provenance sidecar descriptor {field} mismatch")
-    return {
+    result = {
         "record_count": records,
         "pronunciation_coverage_count": coverage,
         "inventory_key_count": inventory_key_count,
@@ -176,6 +196,8 @@ def verify_bound_jsonl_gzip_sidecar(
         "legacy_only_asset_key_count": legacy_only_asset_key_count,
         "asset_sha256": asset_sha256,
     }
+    _VERIFIED_SIDECAR_CACHE[cache_key] = dict(result)
+    return result
 
 
 def _json_line(value: dict[str, object]) -> bytes:

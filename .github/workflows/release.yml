@@ -3,180 +3,22 @@ name: publish-data-release
 on:
   workflow_dispatch:
     inputs:
+      candidate_run_id:
+        description: Exact GitHub Actions run ID whose candidate artifact must be published
+        required: true
       data_version:
-        description: Immutable data version, for example 2026.09.02
+        description: Immutable data version of the reviewed candidate
         required: true
-      previous_release_tag:
-        description: Immutable release tag to compare against
-        type: string
-        required: true
-        default: data-2026.12.24
-      consumer_ref:
-        description: KokoroG2P commit or branch containing contract-v2 runtime support
-        type: string
-        required: true
-      publish:
-        description: Publish only after every exact-artifact review gate is approved
-        type: boolean
-        required: false
-        default: false
 
 permissions:
   contents: write
+  actions: read
 
 env:
   LEXHINT_GITHUB_TOKEN: ${{ github.token }}
 
 jobs:
-  tests:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: g2lex-data
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          path: g2lex-data
-      - uses: actions/checkout@v4
-        with:
-          repository: buchwandler/lexhint-datasets
-          path: lexhint-datasets
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
-      - run: ruff check .
-      - run: pytest
-
-      - name: Verify release approval and candidate gates
-        run: >-
-          python -m pytest -q
-          tests/test_release_approval_gates.py
-          tests/test_prebuilt_release.py
-  static:
-    needs: tests
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: g2lex-data
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          path: g2lex-data
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
-      - name: Verify expansion eSpeak identity
-        run: |
-          python -c '
-          from g2lex_data.config import load_config
-          from g2lex_data.espeak import EspeakBackend
-          inputs = load_config().asset("en-us:gold-expanded").transform_inputs
-          backend = EspeakBackend(expected_version=inputs["espeak_expected_version"])
-          backend.set_voice(inputs["espeak_voice"])
-          backend.close()
-          '
-      - name: Download unsupported rolling LexHint dictionaries
-        run: |
-          lexhint dataset download ceb --variant dictionary --source-variant english
-          lexhint dataset download tl --variant dictionary --source-variant english
-      - name: Download pinned Crane dependency
-        run: |
-          lexhint dataset download de \
-            --variant dictionary \
-            --source-variant native \
-            --version 2026.08.28
-      - name: Download pinned English gold dependency
-        run: |
-          lexhint dataset download en \
-            --variant dictionary \
-            --source-variant native \
-            --version 2026.09.09
-      - name: Build static partition
-        run: g2lex-data build-static --data-version "${{ inputs.data_version }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-static
-          path: g2lex-data/build/
-          if-no-files-found: error
-          retention-days: 1
-
-  espeak:
-    needs: tests
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      max-parallel: 8
-      matrix:
-        include:
-          - shard: "01-fr"
-            locales: "fr"
-          - shard: "02-de"
-            locales: "de-de"
-          - shard: "03-es"
-            locales: "es"
-          - shard: "04-ru"
-            locales: "ru"
-          - shard: "05"
-            locales: "zh la vi nl bg ar ur az lv ms"
-          - shard: "06"
-            locales: "pl en-us pt-br uk hi lt ro mr"
-          - shard: "07"
-            locales: "cs en-gb ja hu el ca hy ta te id"
-          - shard: "08"
-            locales: "it ku pt ko pt-pt tr th ga sv he"
-    defaults:
-      run:
-        working-directory: g2lex-data
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          path: g2lex-data
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic]"
-      - name: Download LexHint sources for shard
-        shell: bash
-        run: |
-          args=()
-          for locale in ${{ matrix.locales }}; do
-            args+=(--locale "$locale")
-          done
-          python scripts/download_lexhint_sources.py "${args[@]}"
-      - run: python scripts/check_espeak_coverage.py --json
-      - name: Build eSpeak locale pairs
-        shell: bash
-        run: |
-          args=()
-          for locale in ${{ matrix.locales }}; do
-            args+=(--locale "$locale")
-          done
-          g2lex-data build-espeak \
-            "${args[@]}" \
-            --data-version "${{ inputs.data_version }}"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: build-espeak-${{ matrix.shard }}
-          path: g2lex-data/build/
-          if-no-files-found: error
-          retention-days: 1
-
-  assemble:
-    needs:
-      - tests
-      - static
-      - espeak
+  publish:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -188,142 +30,78 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: g2lex-data/pyproject.toml
-      - run: python -m pip install -e ".[dev,espeak,phonetic,expansion]"
+      - run: python -m pip install -e ".[dev]"
         working-directory: g2lex-data
-      - uses: actions/download-artifact@v4
+      - name: Clear candidate-managed paths before restoring the exact artifact
+        working-directory: g2lex-data
+        run: |
+          rm -rf build candidate-inventory.json LICENSE docs/en-us-gold-expansion
+      - name: Download exact candidate artifact from the requested run
+        uses: actions/download-artifact@v4
         with:
-          pattern: build-*
-          path: g2lex-data/build
-          merge-multiple: true
-      - name: Validate complete prebuilt candidate without publishing
-        working-directory: g2lex-data
-        run: g2lex-data validate --from-build
-      - name: Require every expected shard at the requested version
-        working-directory: g2lex-data
-        env:
-          DATA_VERSION: ${{ inputs.data_version }}
-        run: >-
-          python -c
-          'import os; from g2lex_data.validate import validate_prebuilt_set;
-          validate_prebuilt_set(data_version=os.environ["DATA_VERSION"])'
-      - uses: actions/checkout@v4
-        with:
-          repository: buchwandler/kokorog2p
-          ref: ${{ inputs.consumer_ref }}
-          path: kokorog2p
-          fetch-depth: 0
-      - name: Install consumer_ref KokoroG2P as the active package
-        working-directory: g2lex-data
-        run: pip install --no-deps ../kokorog2p
-      - name: Fetch immutable public predecessor
+          name: candidate-${{ inputs.data_version }}
+          run-id: ${{ inputs.candidate_run_id }}
+          github-token: ${{ github.token }}
+          path: g2lex-data
+      - name: Verify candidate run binding and artifact availability
         working-directory: g2lex-data
         env:
           GH_TOKEN: ${{ github.token }}
-          PREVIOUS_RELEASE_TAG: ${{ inputs.previous_release_tag }}
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          DATA_VERSION: ${{ inputs.data_version }}
         run: |
-          gh release download "$PREVIOUS_RELEASE_TAG" \
-            --repo "$GITHUB_REPOSITORY" \
-            --pattern g2lex-en-us-gold-expanded.g2lex \
-            --dir build/previous
-          version="${PREVIOUS_RELEASE_TAG#data-}"
-          mv build/previous/g2lex-en-us-gold-expanded.g2lex \
-            "build/previous/g2lex-en-us-gold-expanded-${version}.g2lex"
-          echo "PREVIOUS_VERSION=${version}" >> "$GITHUB_ENV"
-      - name: Install en-us:gold baseline for consumer morphology audit
-        working-directory: g2lex-data
-        run: lexphon data install en-us:gold
-      - name: Install exact generated candidate into the consumer store
-        working-directory: g2lex-data
-        run: |
+          test -n "$CANDIDATE_RUN_ID"
+          run_sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID" --jq .head_sha)"
+          test -n "$run_sha"
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$CANDIDATE_RUN_ID/artifacts" > /tmp/candidate-artifacts.json
           python - <<'PY'
-          import hashlib, json
+          import json
+          import os
           from pathlib import Path
-          from lexphon import DataStore
-          from lexphon.catalog import CatalogArtifact
 
-          def sha(path):
-              return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-          manifest_path = Path("build/manifests/g2lex-en-us-gold-expanded.manifest.json")
-          manifest = json.loads(manifest_path.read_text())
-          asset_path = Path("build/assets") / manifest["asset"]["name"]
-          sidecar_path = asset_path.parent / manifest["sidecars"]["pronunciation-provenance"]["name"]
-          source = manifest["source"]
-          artifact = CatalogArtifact.from_dict({
-              "id": manifest["id"],
-              "language": manifest["language"],
-              "name": manifest["name"],
-              "display_name": manifest["display_name"],
-              "kind": manifest["kind"],
-              "phoneme_encoding": manifest["phoneme_encoding"],
-              "data_version": manifest["data_version"],
-              "release_tag": manifest["data_version"],
-              "manifest": {"name": manifest_path.name, "sha256": sha(manifest_path), "size": manifest_path.stat().st_size, "url": manifest_path.resolve().as_uri()},
-              "asset": {"name": manifest["asset"]["name"], "sha256": manifest["asset"]["sha256"], "size": manifest["asset"]["size"], "format": manifest["asset"]["format"], "entry_count": manifest["asset"]["entry_count"], "logical_sha256": manifest["asset"]["logical_sha256"], "url": asset_path.resolve().as_uri()},
-              "source": {"provider": source.get("provider"), "license_expression": source.get("license_expression"), "revision": source.get("revision")},
-              "sidecars": {"pronunciation-provenance": {**manifest["sidecars"]["pronunciation-provenance"], "url": sidecar_path.resolve().as_uri()}},
-          })
-          DataStore().install(artifact)
-          print("installed exact candidate", manifest["asset"]["sha256"])
+          name = "candidate-" + os.environ["DATA_VERSION"]
+          payload = json.loads(Path("/tmp/candidate-artifacts.json").read_text(encoding="utf-8"))
+          artifacts = [item for item in payload.get("artifacts", []) if item.get("name") == name]
+          if not artifacts:
+              raise SystemExit(
+                  f"candidate artifact {name!r} is missing from run {os.environ['CANDIDATE_RUN_ID']}"
+              )
+          artifact = artifacts[0]
+          if artifact.get("expired"):
+              raise SystemExit(
+                  f"candidate artifact {name!r} expired at {artifact.get('expires_at')}"
+              )
+          print(json.dumps({"id": artifact["id"], "expires_at": artifact["expires_at"]}))
           PY
-      - name: Resolve canonical audit report path
+
+          echo "CANDIDATE_SOURCE_SHA=$run_sha" >> "$GITHUB_ENV"
+      - name: Verify artifact inventory and exact source binding
         working-directory: g2lex-data
+        env:
+          CANDIDATE_RUN_ID: ${{ inputs.candidate_run_id }}
+          DATA_VERSION: ${{ inputs.data_version }}
         run: |
-          AUDIT_REPORT="$(python -c 'from g2lex_data.common import AUDIT_REPORT_RELATIVE_PATH; print(AUDIT_REPORT_RELATIVE_PATH.as_posix())')"
-          echo "AUDIT_REPORT=$AUDIT_REPORT" >> "$GITHUB_ENV"
-      - name: Audit exact candidate and prepare review packet
+          test -f candidate-inventory.json
+          g2lex-data verify-candidate \
+            --root . \
+            --inventory candidate-inventory.json \
+            --data-version "$DATA_VERSION" \
+            --source-commit "$CANDIDATE_SOURCE_SHA" \
+            --workflow-run-id "$CANDIDATE_RUN_ID" \
+            --artifact-name "candidate-${DATA_VERSION}"
+      - name: Verify prebuilt manifests, sidecars and approval gates
         working-directory: g2lex-data
+        env:
+          DATA_VERSION: ${{ inputs.data_version }}
         run: |
-          mkdir -p "$(dirname "$AUDIT_REPORT")"
-          python -m g2lex_data.gold_expanded_audit \
-            --baseline build/assets/g2lex-en-us-gold.g2lex \
-            --previous "build/previous/g2lex-en-us-gold-expanded-${PREVIOUS_VERSION}.g2lex" \
-            --candidate build/assets/g2lex-en-us-gold-expanded.g2lex \
-            --transform-report build/reports/en-us-gold-expanded.transform-report.json \
-            --sidecar build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz \
-            --manifest build/manifests/g2lex-en-us-gold-expanded.manifest.json \
-            --consumer-root ../kokorog2p \
-            --report "$AUDIT_REPORT" \
-            --review-packet /tmp/packet-validation.json
-          test -s "$AUDIT_REPORT"
-          python -m json.tool "$AUDIT_REPORT" >/dev/null
-          sha256sum "$AUDIT_REPORT"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: en-us-gold-expanded-v2-candidate-${{ inputs.data_version }}
-          path: |
-            g2lex-data/build/assets/g2lex-en-us-gold.g2lex
-            g2lex-data/build/assets/g2lex-en-us-gold-expanded.g2lex
-            g2lex-data/build/assets/en-us-gold-expanded.pronunciation-provenance.jsonl.gz
-            g2lex-data/build/manifests/g2lex-en-us-gold-expanded.manifest.json
-            g2lex-data/build/reports/en-us-gold-expanded.transform-report.json
-            g2lex-data/LICENSE
-            g2lex-data/docs/en-us-gold-expansion/ATTRIBUTION.md
-            g2lex-data/${{ env.AUDIT_REPORT }}
-            g2lex-data/docs/en-us-gold-expansion/quality-sample-v2.json
-            g2lex-data/docs/en-us-gold-expansion/release-approvals-v2.json
-            g2lex-data/docs/en-us-gold-expansion/NOTICE-en-us-gold-expanded-v2.md
-            g2lex-data/docs/en-us-gold-expansion/licensing-attribution-review-v2.md
-            g2lex-data/docs/en-us-gold-expansion/layered-contract-v2.md
-            g2lex-data/docs/en-us-gold-expansion/migration-v2.md
-            g2lex-data/docs/en-us-gold-expansion/release-gates-v2.md
-            g2lex-data/docs/en-us-gold-expansion/quality-review-v2.md
-          if-no-files-found: error
-      - name: Preflight release inputs
-        if: ${{ inputs.publish }}
-        working-directory: g2lex-data
-        run: |
-          test -s "$AUDIT_REPORT"
-          python -m json.tool "$AUDIT_REPORT" >/dev/null
-          sha256sum "$AUDIT_REPORT"
-      - name: Assemble approved release without rebuilding
-        if: ${{ inputs.publish }}
+          g2lex-data validate --from-build
+          python -c 'import os; from g2lex_data.validate import validate_prebuilt_set; validate_prebuilt_set(data_version=os.environ["DATA_VERSION"])'
+      - name: Assemble approved release without rebuilding or regenerating the audit
         working-directory: g2lex-data
         env:
           DATA_VERSION: ${{ inputs.data_version }}
         run: g2lex-data release --data-version "$DATA_VERSION" --from-build
-      - name: Create immutable GitHub release
-        if: ${{ inputs.publish }}
+      - name: Create immutable GitHub release only after all checks pass
         working-directory: g2lex-data
         env:
           GH_TOKEN: ${{ github.token }}
@@ -334,14 +112,15 @@ jobs:
             *) tag="data-$DATA_VERSION" ;;
           esac
           gh release create "$tag" dist/"$tag"/* \
+            --repo "$GITHUB_REPOSITORY" \
             --title "$tag" \
             --notes "Layered en-us:gold-expanded v2 and paired LexHint-backed eSpeak assets."
-      - name: Commit refreshed catalog
-        if: ${{ inputs.publish }}
+      - name: Update catalog only after successful publication
         working-directory: g2lex-data
         env:
           DATA_VERSION: ${{ inputs.data_version }}
         run: |
+          g2lex-data catalog --data-version "$DATA_VERSION"
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add catalog/catalog.json

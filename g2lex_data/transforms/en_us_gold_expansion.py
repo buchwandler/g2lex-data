@@ -10,6 +10,7 @@ from typing import Any, Literal
 import g2lex
 from lexhint import Lexicon
 
+from ..canonical import canonical_generator_metadata
 from ..common import ROOT, sha256_file
 from ..config import AssetConfig, load_config
 from ..espeak import EspeakBackend, EspeakIdentity
@@ -864,7 +865,9 @@ def transform_en_us_gold_expansion(
             encoding="utf-8",
         )
         if backend is not None:
-            generator_runtime = _generator_runtime_record(backend.identity)
+            generator_runtime = canonical_generator_metadata(
+                _generator_runtime_record(backend.identity)
+            )
         else:
             generator_runtime = None
     finally:

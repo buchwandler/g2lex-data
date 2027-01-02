@@ -38,3 +38,18 @@ These four records must be completed separately. A reviewer must supply a name, 
 ## Current task-0026 status
 
 The task-0026-v1 candidate is `36d0f8eec05bde6e14f45d3d3ec963b6802d134f48883a52911de3ac6d6f2099`. Its review packet is `not_reviewed`; all 253 selected audio records rendered, but human listening remains `NOT RUN`. A separate `CD52` runtime rejection is unresolved. All four approval records are `NOT RUN`. Do not publish, update the public catalog, or describe the candidate as release-ready.
+
+## Approval schema 2: semantic content and packaging separated
+
+The existing schema-1 record was migrated explicitly to schema-2 without changing any review, reviewer, timestamp or evidence text. Legacy schema-1 records remain supported only under their original exact-build semantics; they are never silently reinterpreted as semantic approvals.
+
+Schema-2 records (`schema_version: 2`, `schema_id: g2lex-data.en-us-gold-expanded.release-approval.v2`) separate:
+
+- **Semantic content approval** in `semantic_binding`: logical pronunciation content, exact baseline logical identity, pinned transformation configuration, canonical provenance sidecar content, normalized source/licensing evidence, reviewed pronunciation evidence, reviewed listening/audio evidence and canonical audit accounting.
+- **Exact release packaging integrity** verified by candidate inventories, manifests, sidecars, binary hashes and release staging.
+
+A release-version or packaging-only rebuild with identical semantic content keeps the human review evidence valid. Any changed pronunciation, baseline, transformation input, provenance record, license/attribution evidence, reviewed audio hash or audit accounting invalidates the matching semantic binding and requires explicit review. Migration is available through `g2lex-data migrate-approvals`; it preserves the original review records and records the legacy binding for auditability.
+
+## Candidate inventory and publication separation
+
+Candidate generation uploads the complete merged `build/` tree, required audit/review artifacts, `LICENSE` and documentation together with a deterministic `candidate-inventory.json`. The inventory binds every file SHA-256 and size to the source commit, data version, pinned consumer commit and workflow run ID, and candidate artifacts are retained for 30 days. Publication accepts an explicit candidate run ID and data version, downloads that exact run's artifact, verifies inventory, manifests, sidecars and approvals, and invokes `g2lex-data release --data-version VERSION --from-build`. Publication never reruns eSpeak generation and never regenerates or overwrites the reviewed audit report. The immutable GitHub release is created only after all checks pass, and the catalog is committed only after the release succeeds.

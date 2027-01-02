@@ -6,12 +6,25 @@ from pathlib import Path
 
 from . import __version__
 from .build import build, build_espeak_pairs, build_noncanonical_candidate, build_static
+from .candidate import (
+    DEFAULT_INVENTORY_FILENAME,
+    verify_candidate_inventory,
+    write_candidate_inventory,
+)
 from .catalog import build_catalog
 from .download import download_source, source_statuses
 from .espeak_coverage import main as coverage_main
 from .parity import BASELINE_PATH, compare_baseline
 from .release import prepare_release
+from .release_gates import migrate_approvals_v1_to_v2
 from .validate import validate_all
+
+
+def canonical_inventory_line(document: dict[str, object], output: Path) -> str:
+    return (
+        f"wrote candidate inventory {output}: {document['file_count']} files "
+        f"content {document['content_sha256']} binding run {document['workflow_run_id']}"
+    )
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -53,6 +66,34 @@ def main(argv: list[str] | None = None) -> int:
     p_release = sub.add_parser("release")
     p_release.add_argument("--data-version", required=True)
     p_release.add_argument("--from-build", action="store_true")
+
+    p_candidate_inventory = sub.add_parser("candidate-inventory")
+    p_candidate_inventory.add_argument("--data-version", required=True)
+    p_candidate_inventory.add_argument("--source-commit", required=True)
+    p_candidate_inventory.add_argument("--consumer-commit", required=True)
+    p_candidate_inventory.add_argument("--workflow-run-id", required=True)
+    p_candidate_inventory.add_argument("--artifact-name")
+    p_candidate_inventory.add_argument("--root", type=Path)
+    p_candidate_inventory.add_argument(
+        "--output", type=Path, default=Path(DEFAULT_INVENTORY_FILENAME)
+    )
+
+    p_verify_candidate = sub.add_parser("verify-candidate")
+    p_verify_candidate.add_argument(
+        "--inventory", type=Path, default=Path(DEFAULT_INVENTORY_FILENAME)
+    )
+    p_verify_candidate.add_argument("--data-version")
+    p_verify_candidate.add_argument("--workflow-run-id")
+    p_verify_candidate.add_argument("--source-commit")
+    p_verify_candidate.add_argument("--consumer-commit")
+    p_verify_candidate.add_argument("--artifact-name")
+    p_verify_candidate.add_argument("--root", type=Path)
+
+    p_migrate_approvals = sub.add_parser("migrate-approvals")
+    p_migrate_approvals.add_argument("--manifest", type=Path, required=True)
+    p_migrate_approvals.add_argument("--asset", type=Path, required=True)
+    p_migrate_approvals.add_argument("--root", type=Path, required=True)
+    p_migrate_approvals.add_argument("--approvals", type=Path)
 
     p_download = sub.add_parser("download-source")
     p_download.add_argument("id")
@@ -98,6 +139,43 @@ def main(argv: list[str] | None = None) -> int:
         print(f"catalog artifacts: {len(catalog['artifacts'])}")
     elif args.command == "release":
         print(prepare_release(args.data_version, from_build=args.from_build))
+    elif args.command == "candidate-inventory":
+        output = args.output if args.output.is_absolute() or args.root is None else args.root / args.output
+        document = write_candidate_inventory(
+            output,
+            data_version=args.data_version,
+            source_commit=args.source_commit,
+            consumer_commit=args.consumer_commit,
+            workflow_run_id=args.workflow_run_id,
+            artifact_name=args.artifact_name,
+            root=args.root,
+        )
+        print(canonical_inventory_line(document, output))
+    elif args.command == "verify-candidate":
+        document = verify_candidate_inventory(
+            args.inventory,
+            root=args.root,
+            data_version=args.data_version,
+            workflow_run_id=args.workflow_run_id,
+            source_commit=args.source_commit,
+            consumer_commit=args.consumer_commit,
+            artifact_name=args.artifact_name,
+        )
+        print(f"candidate inventory OK: {document['file_count']} files {document['content_sha256']}")
+    elif args.command == "migrate-approvals":
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
+        migrated = migrate_approvals_v1_to_v2(
+            root=args.root,
+            manifest=manifest,
+            manifest_path=args.manifest,
+            asset_path=args.asset,
+            approvals_path=args.approvals,
+        )
+        print(
+            "migrated approval schema "
+            f"{migrated['migration']['from_schema_version']} -> {migrated['schema_version']}; "
+            f"semantic identity {migrated['semantic_binding']['semantic_identity_sha256']}"
+        )
     elif args.command == "download-source":
         download_source(args.id)
     elif args.command == "sources":

@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from ..canonical import canonical_generator_metadata
 from ..capabilities import NO_RESOLVABLE_AMBIGUITIES, ResolutionCapability
 from ..espeak import EspeakBackend
 from ..inventory import build_word_inventory
@@ -93,9 +94,14 @@ def _espeak(
         __import__("json").dumps(entries, ensure_ascii=False, separators=(",", ":")) + "\n",
         encoding="utf-8",
     )
+    sanitized_generator = canonical_generator_metadata(pair.shared_report["generator"])
+    variant_report = dict(pair.normal_report if record.name == "espeak" else pair.piper_report)
+    if isinstance(variant_report.get("generator"), dict):
+        variant_report["generator"] = canonical_generator_metadata(variant_report["generator"])
     report = {
         **pair.shared_report,
-        "variant": pair.normal_report if record.name == "espeak" else pair.piper_report,
+        "generator": sanitized_generator,
+        "variant": variant_report,
     }
     report_path = temp_dir / f"{record.slug}.transform-report.json"
     report_path.write_text(
@@ -107,7 +113,7 @@ def _espeak(
         "json-map",
         {
             "transform": record.transform,
-            "transform_inputs": {**inputs, "generator": pair.shared_report["generator"]},
+            "transform_inputs": {**inputs, "generator": sanitized_generator},
             "source_metadata": {"word_inventory": report["word_inventory"]},
             "transform_report_sha256": _sha256(report_path),
         },
@@ -277,7 +283,6 @@ def _lexhint(
         "dataset_version": resolved.get("dataset_version", expected.get("lexhint_dataset_version")),
         "schema_version": resolved.get("schema_version", expected.get("lexhint_schema_version")),
         "release_tag": resolved.get("release_tag"),
-        "release_published_at": resolved.get("release_published_at"),
         "asset": resolved.get("asset"),
         "release_asset_sha256": resolved.get("release_asset_sha256"),
         "sqlite_sha256": resolved.get("sqlite_sha256", _sha256(source)),
